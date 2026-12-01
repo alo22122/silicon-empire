@@ -214,6 +214,14 @@ export const QUALITY_PRICE_MULTIPLIER: Record<number, number> = {
   5: 2.5,
 };
 
+export const QUALITY_TIME_MULTIPLIER: Record<number, number> = {
+  1: 1.0,
+  2: 1.3,
+  3: 1.7,
+  4: 2.2,
+  5: 2.8,
+};
+
 export const RESEARCH_COSTS: Record<number, { cost: number; durationSecRealtime: number; durationSecFast: number }> = {
   2: { cost: 18000, durationSecRealtime: 1800, durationSecFast: 12 },
   3: { cost: 45000, durationSecRealtime: 3600, durationSecFast: 20 },

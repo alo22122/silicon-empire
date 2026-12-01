@@ -58,20 +58,20 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
     return (
       <div
         key={o.id}
-        className="p-3.5 rounded-lg border border-slate-800 bg-[#0c1117] flex flex-wrap items-center justify-between gap-3"
+        className="p-3.5 rounded-lg border border-zinc-800 bg-[#0b0b0d] flex flex-wrap items-center justify-between gap-3"
       >
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-medium text-sm text-slate-100">{o.item_name}</span>
-            <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-sky-500/15 text-sky-300">
+            <span className="font-medium text-sm text-zinc-100">{o.item_name}</span>
+            <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-200">
               Q{o.quality}
             </span>
-            <span className="text-xs text-slate-400 flex items-center gap-1">
+            <span className="text-xs text-zinc-400 flex items-center gap-1">
               {o.trader_is_bot === 1 && <Bot className="w-3 h-3 text-amber-400" />}
               {o.trader_name}
             </span>
           </div>
-          <div className="flex gap-4 mt-1 text-xs font-mono text-slate-300 tabular-nums">
+          <div className="flex gap-4 mt-1 text-xs font-mono text-zinc-300 tabular-nums">
             <span>Menge: {o.quantity_remaining} {o.unit_label}</span>
             <span className="text-emerald-400">${o.price_per_unit.toFixed(2)} / Stk</span>
           </div>
@@ -96,7 +96,7 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
                 onChange={(e) =>
                   setFillQtyMap({ ...fillQtyMap, [o.id]: Math.max(1, Math.min(o.quantity_remaining, Number(e.target.value) || 1)) })
                 }
-                className="w-20 px-2 py-1.5 rounded bg-[#131a24] border border-slate-700 text-xs font-mono text-slate-100"
+                className="w-20 px-2 py-1.5 rounded bg-[#141417] border border-zinc-700 text-xs font-mono text-zinc-100"
               />
               <button
                 disabled={busy}
@@ -110,7 +110,7 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
                   )
                 }
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium text-white cursor-pointer ${
-                  o.order_type === "sell" ? "bg-sky-600 hover:bg-sky-500" : "bg-emerald-600 hover:bg-emerald-500"
+                  o.order_type === "sell" ? "bg-zinc-100 hover:bg-zinc-200" : "bg-emerald-600 hover:bg-emerald-500"
                 }`}
               >
                 {o.order_type === "sell"
@@ -128,8 +128,8 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">B2B-Spielerbörse (Orderbuch)</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-lg font-semibold text-zinc-100">B2B-Spielerbörse (Orderbuch)</h2>
+          <p className="text-xs text-zinc-400">
             Handle Rohstoffe, Bauteile und Endprodukte mit anderen Firmen & KI-Konzernen. Teilkäufe jederzeit möglich.
           </p>
         </div>
@@ -138,7 +138,7 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
           <select
             value={filterItemId}
             onChange={(e) => setFilterItemId(Number(e.target.value))}
-            className="px-3 py-1.5 rounded-lg bg-[#131a24] border border-slate-700 text-xs text-slate-200"
+            className="px-3 py-1.5 rounded-lg bg-[#141417] border border-zinc-700 text-xs text-zinc-200"
           >
             <option value={0}>Alle Items</option>
             {state.items.map((it) => (
@@ -150,7 +150,7 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
           <select
             value={filterQuality}
             onChange={(e) => setFilterQuality(Number(e.target.value))}
-            className="px-3 py-1.5 rounded-lg bg-[#131a24] border border-slate-700 text-xs text-slate-200"
+            className="px-3 py-1.5 rounded-lg bg-[#141417] border border-zinc-700 text-xs text-zinc-200"
           >
             <option value={0}>Alle Qualitäten</option>
             {[1, 2, 3, 4, 5].map((q) => (
@@ -164,17 +164,17 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Order Form */}
-        <div className="rounded-xl border border-slate-800 bg-[#131a24] p-5 space-y-4 h-fit">
-          <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-            <ArrowLeftRight className="w-4 h-4 text-sky-400" /> Neue Order aufgeben
+        <div className="rounded-xl border border-zinc-800 bg-[#141417] p-5 space-y-4 h-fit">
+          <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+            <ArrowLeftRight className="w-4 h-4 text-zinc-300" /> Neue Order aufgeben
           </h3>
 
-          <div className="flex rounded-lg bg-[#0c1117] p-1 border border-slate-800">
+          <div className="flex rounded-lg bg-[#0b0b0d] p-1 border border-zinc-800">
             <button
               type="button"
               onClick={() => setOrderType("sell")}
               className={`flex-1 py-1.5 text-xs font-medium rounded-md transition ${
-                orderType === "sell" ? "bg-sky-600 text-white" : "text-slate-400"
+                orderType === "sell" ? "bg-zinc-100 text-zinc-950 font-semibold" : "text-zinc-400"
               }`}
             >
               Verkaufen (Sell)
@@ -183,7 +183,7 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
               type="button"
               onClick={() => setOrderType("buy")}
               className={`flex-1 py-1.5 text-xs font-medium rounded-md transition ${
-                orderType === "buy" ? "bg-emerald-600 text-white" : "text-slate-400"
+                orderType === "buy" ? "bg-emerald-600 text-white" : "text-zinc-400"
               }`}
             >
               Kaufgesuch (Buy)
@@ -191,7 +191,7 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Item</label>
+            <label className="block text-xs text-zinc-400 mb-1">Item</label>
             <select
               value={formItemId}
               onChange={(e) => {
@@ -200,7 +200,7 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
                 const it = state.items.find((x) => x.id === id);
                 if (it) setFormPrice(it.base_npc_price);
               }}
-              className="w-full px-3 py-2 rounded-lg bg-[#0c1117] border border-slate-700 text-sm text-slate-100"
+              className="w-full px-3 py-2 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm text-zinc-100"
             >
               {state.items.map((it) => (
                 <option key={it.id} value={it.id}>
@@ -212,11 +212,11 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
 
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Qualität</label>
+              <label className="block text-xs text-zinc-400 mb-1">Qualität</label>
               <select
                 value={formQuality}
                 onChange={(e) => setFormQuality(Number(e.target.value))}
-                className="w-full px-2 py-2 rounded-lg bg-[#0c1117] border border-slate-700 text-sm font-mono text-slate-100"
+                className="w-full px-2 py-2 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm font-mono text-zinc-100"
               >
                 {[1, 2, 3, 4, 5].map((q) => (
                   <option key={q} value={q}>
@@ -226,24 +226,24 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Menge</label>
+              <label className="block text-xs text-zinc-400 mb-1">Menge</label>
               <input
                 type="number"
                 min={1}
                 value={formQty}
                 onChange={(e) => setFormQty(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full px-2 py-2 rounded-lg bg-[#0c1117] border border-slate-700 text-sm font-mono text-slate-100"
+                className="w-full px-2 py-2 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm font-mono text-zinc-100"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Preis ($)</label>
+              <label className="block text-xs text-zinc-400 mb-1">Preis ($)</label>
               <input
                 type="number"
                 min={0.5}
                 step={0.5}
                 value={formPrice}
                 onChange={(e) => setFormPrice(Math.max(0.5, Number(e.target.value) || 1))}
-                className="w-full px-2 py-2 rounded-lg bg-[#0c1117] border border-slate-700 text-sm font-mono text-slate-100"
+                className="w-full px-2 py-2 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm font-mono text-zinc-100"
               />
             </div>
           </div>
@@ -264,7 +264,7 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
                 orderType === "sell" ? "Verkaufsangebot eingestellt!" : "Kaufgesuch platziert!"
               )
             }
-            className="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium cursor-pointer"
+            className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-sm font-medium cursor-pointer"
           >
             {orderType === "sell"
               ? `Angebot einstellen ($${(formQty * formPrice).toFixed(0)})`
@@ -272,11 +272,11 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
           </button>
 
           {/* NPC-Großhändler (Teurer Notfall-Sofortkauf) */}
-          <div className="pt-4 border-t border-slate-800 space-y-3">
+          <div className="pt-4 border-t border-zinc-800 space-y-3">
             <h4 className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
               <ShoppingBag className="w-3.5 h-3.5" /> NPC-Großhändler (+75 % Aufschlag)
             </h4>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-zinc-400">
               Unbegrenzter Sofortkauf (Q1), falls gerade kein Spieler oder Bot liefert.
             </p>
             {(() => {
@@ -303,26 +303,26 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
 
         {/* Order Book */}
         <div className="lg:col-span-2 space-y-5">
-          <div className="rounded-xl border border-slate-800 bg-[#131a24] p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-slate-100">
+          <div className="rounded-xl border border-zinc-800 bg-[#141417] p-5 space-y-3">
+            <h3 className="text-sm font-semibold text-zinc-100">
               Verkaufsangebote ({sellOrders.length})
             </h3>
             <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
               {sellOrders.length === 0 ? (
-                <p className="text-xs text-slate-400">Keine passenden Verkaufsangebote.</p>
+                <p className="text-xs text-zinc-400">Keine passenden Verkaufsangebote.</p>
               ) : (
                 sellOrders.map(renderOrderRow)
               )}
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#131a24] p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-slate-100">
+          <div className="rounded-xl border border-zinc-800 bg-[#141417] p-5 space-y-3">
+            <h3 className="text-sm font-semibold text-zinc-100">
               Kaufgesuche ({buyOrders.length})
             </h3>
             <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
               {buyOrders.length === 0 ? (
-                <p className="text-xs text-slate-400">Keine passenden Kaufgesuche.</p>
+                <p className="text-xs text-zinc-400">Keine passenden Kaufgesuche.</p>
               ) : (
                 buyOrders.map(renderOrderRow)
               )}
@@ -359,8 +359,8 @@ export function ContractsTab({ state, liveNow, onRefresh, notify }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-slate-100">NPC-Großaufträge & Ausschreibungen</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-lg font-semibold text-zinc-100">NPC-Großaufträge & Ausschreibungen</h2>
+        <p className="text-xs text-zinc-400">
           Regierungen und Rechenzentren suchen große Mengen an Endprodukten (Item-Sink). Erfüllung bringt sofort frisches Kapital.
         </p>
       </div>
@@ -380,34 +380,34 @@ export function ContractsTab({ state, liveNow, onRefresh, notify }: Props) {
           return (
             <div
               key={c.id}
-              className="p-5 rounded-xl border border-slate-800 bg-[#131a24] flex flex-col justify-between gap-4"
+              className="p-5 rounded-xl border border-zinc-800 bg-[#141417] flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-semibold text-slate-100 text-sm">{c.title}</h3>
-                    <p className="text-xs text-slate-400">{c.client_name}</p>
+                    <h3 className="font-semibold text-zinc-100 text-sm">{c.title}</h3>
+                    <p className="text-xs text-zinc-400">{c.client_name}</p>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-mono text-slate-300">
+                  <span className="px-2 py-0.5 rounded bg-zinc-800 text-[11px] font-mono text-zinc-300">
                     noch {hoursLeft}h
                   </span>
                 </div>
 
-                <div className="mt-4 p-3 rounded-lg bg-[#0c1117] border border-slate-800 space-y-1.5 text-xs font-mono">
+                <div className="mt-4 p-3 rounded-lg bg-[#0b0b0d] border border-zinc-800 space-y-1.5 text-xs font-mono">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Gesucht:</span>
-                    <span className="text-slate-100">
+                    <span className="text-zinc-400">Gesucht:</span>
+                    <span className="text-zinc-100">
                       {c.quantity_required}× {c.item_name} (min. Q{c.min_quality})
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Dein Lagerbestand:</span>
+                    <span className="text-zinc-400">Dein Lagerbestand:</span>
                     <span className={ready ? "text-emerald-400" : "text-amber-400"}>
                       {avail} / {c.quantity_required}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Belohnung:</span>
+                    <span className="text-zinc-400">Belohnung:</span>
                     <span className="text-emerald-400 font-semibold">
                       ${Math.round(c.reward_total * bonus).toLocaleString("de-DE")}
                       {bonus > 1 && " (+50% KI-Event!)"}
@@ -419,7 +419,7 @@ export function ContractsTab({ state, liveNow, onRefresh, notify }: Props) {
               <button
                 disabled={busy || !ready}
                 onClick={() => fulfill(c.id)}
-                className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <FileCheck2 className="w-4 h-4" /> Auftrag ausliefern
               </button>

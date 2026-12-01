@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   BUILDING_DEFS,
+  QUALITY_TIME_MULTIPLIER,
   SLOT_EXPANSION_COSTS,
   type BuildingType,
 } from "@/lib/catalog";
@@ -96,8 +97,8 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">Firmengelände & Produktion</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-lg font-semibold text-zinc-100">Firmengelände & Produktion</h2>
+          <p className="text-xs text-zinc-400">
             {state.buildings.length} / {state.user.max_slots} Bauplätze belegt · Spezialisierungs-Bonus: +10 % Tempo pro weiterem Gebäude desselben Typs
           </p>
         </div>
@@ -112,7 +113,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 `Bauplatz #${state.user.max_slots + 1} freigeschaltet!`
               )
             }
-            className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-2 transition cursor-pointer"
+            className="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 flex items-center gap-2 transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-emerald-400" />
             Bauplatz #{state.user.max_slots + 1} kaufen (${nextSlotCost.toLocaleString("de-DE")})
@@ -127,13 +128,13 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
             return (
               <div
                 key={idx}
-                className="rounded-xl border border-dashed border-slate-800 bg-[#111720]/60 p-5 flex flex-col items-center justify-center min-h-[210px] text-center"
+                className="rounded-xl border border-dashed border-zinc-800 bg-[#121215]/60 p-5 flex flex-col items-center justify-center min-h-[210px] text-center"
               >
-                <span className="text-xs font-mono text-slate-500 mb-2">BAUPLATZ #{idx + 1}</span>
-                <p className="text-sm text-slate-400 mb-4">Freies Baufeld</p>
+                <span className="text-xs font-mono text-zinc-500 mb-2">BAUPLATZ #{idx + 1}</span>
+                <p className="text-sm text-zinc-400 mb-4">Freies Baufeld</p>
                 <button
                   onClick={() => setBuildSlot(idx)}
-                  className="px-4 py-2 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <Plus className="w-4 h-4" /> Gebäude errichten
                 </button>
@@ -152,23 +153,23 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
           return (
             <div
               key={b.id}
-              className="rounded-xl border border-slate-800 bg-[#131a24] p-5 flex flex-col justify-between min-h-[210px]"
+              className="rounded-xl border border-zinc-800 bg-[#141417] p-5 flex flex-col justify-between min-h-[210px]"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-slate-100 text-sm">{b.name}</h3>
-                      <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 text-slate-300">
+                      <h3 className="font-semibold text-zinc-100 text-sm">{b.name}</h3>
+                      <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-300">
                         Lvl {b.level}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400">{def?.tier}</p>
+                    <p className="text-[11px] text-zinc-400">{def?.tier}</p>
                   </div>
 
                   <button
                     onClick={() => setSelectedBuilding(b)}
-                    className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition cursor-pointer"
+                    className="p-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 transition cursor-pointer"
                     title="Upgrades & Module"
                   >
                     <Wrench className="w-3.5 h-3.5" />
@@ -177,7 +178,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
 
                 {/* Bonuses summary */}
                 <div className="flex flex-wrap gap-1.5 mb-4">
-                  <span className="px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 text-[10px] font-mono tabular-nums">
+                  <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 text-[10px] font-mono tabular-nums">
                     Tempo {(b.bonuses.totalSpeedMultiplier * 100).toFixed(0)}%
                   </span>
                   {b.bonuses.sameTypeCount > 1 && (
@@ -195,26 +196,26 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
 
               {/* Action / Job Status */}
               {b.building_type === "retail_store" ? (
-                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  <span className="text-slate-400">
+                <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+                  <span className="text-zinc-400">
                     {retailCount > 0 ? `${retailCount} Produktlinie(n) aktiv` : "Regale leer"}
                   </span>
                   <span className="text-emerald-400 font-medium">Im Tab „Tech-Store“ verwalten</span>
                 </div>
               ) : job ? (
-                <div className="pt-3 border-t border-slate-800/80 space-y-2.5">
+                <div className="pt-3 border-t border-zinc-800/80 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-200 font-medium">
-                      {job.quantity}× {job.item_name} <span className="text-sky-400">Q{job.quality}</span>
+                    <span className="text-zinc-200 font-medium">
+                      {job.quantity}× {job.item_name} <span className="text-zinc-300">Q{job.quality}</span>
                     </span>
-                    <span className="font-mono text-slate-300 tabular-nums flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-slate-400" />
+                    <span className="font-mono text-zinc-300 tabular-nums flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-zinc-400" />
                       {formatDuration(remaining)}
                     </span>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                     <div
-                      className={`h-full transition-all duration-500 ${isReady ? "bg-emerald-500" : "bg-sky-500"}`}
+                      className={`h-full transition-all duration-500 ${isReady ? "bg-emerald-500" : "bg-zinc-200"}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -235,10 +236,10 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                   )}
                 </div>
               ) : (
-                <div className="pt-3 border-t border-slate-800/80">
+                <div className="pt-3 border-t border-zinc-800/80">
                   <button
                     onClick={() => openProductionModal(b)}
-                    className="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="w-full py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <Play className="w-3.5 h-3.5" /> Produktion starten
                   </button>
@@ -252,12 +253,12 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
       {/* Modal: Build New Building */}
       {buildSlot !== null && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-[#131a24] border border-slate-700 rounded-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6">
+          <div className="bg-[#141417] border border-zinc-700 rounded-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-semibold text-slate-100">
+              <h3 className="text-base font-semibold text-zinc-100">
                 Neues Gebäude auf Bauplatz #{buildSlot + 1} errichten
               </h3>
-              <button onClick={() => setBuildSlot(null)} className="text-xs text-slate-400 hover:text-slate-200">
+              <button onClick={() => setBuildSlot(null)} className="text-xs text-zinc-400 hover:text-zinc-200">
                 Schließen
               </button>
             </div>
@@ -272,17 +273,17 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 const hasAllMats = matChecks.every((m) => m.ok);
                 const canAfford = state.user.cash >= def.buildCost && hasAllMats;
                 return (
-                  <div key={bt} className="p-4 rounded-lg border border-slate-800 bg-[#0c1117] flex flex-col justify-between">
+                  <div key={bt} className="p-4 rounded-lg border border-zinc-800 bg-[#0b0b0d] flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="font-medium text-sm text-slate-100">{def.name}</span>
-                        <span className="text-[10px] font-mono text-slate-400">{def.tier}</span>
+                        <span className="font-medium text-sm text-zinc-100">{def.name}</span>
+                        <span className="text-[10px] font-mono text-zinc-400">{def.tier}</span>
                       </div>
-                      <p className="text-xs text-slate-400 mb-2">{def.description}</p>
+                      <p className="text-xs text-zinc-400 mb-2">{def.description}</p>
                       <div className="mb-3 space-y-0.5 text-[11px] font-mono">
                         {matChecks.map((m) => (
                           <div key={m.name} className="flex justify-between">
-                            <span className="text-slate-400">{m.name}:</span>
+                            <span className="text-zinc-400">{m.name}:</span>
                             <span className={m.ok ? "text-emerald-400" : "text-rose-400"}>
                               {m.avail} / {m.qty}
                             </span>
@@ -300,7 +301,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                         );
                         setBuildSlot(null);
                       }}
-                      className="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-medium transition cursor-pointer"
+                      className="w-full py-2 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs font-medium transition cursor-pointer"
                     >
                       Bauen · ${def.buildCost.toLocaleString("de-DE")}
                     </button>
@@ -315,30 +316,30 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
       {/* Modal: Building Upgrades & Specialized Modules */}
       {activeUpgradeBuilding && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-[#131a24] border border-slate-700 rounded-xl max-w-lg w-full p-6 space-y-5">
+          <div className="bg-[#141417] border border-zinc-700 rounded-xl max-w-lg w-full p-6 space-y-5">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-semibold text-slate-100">{activeUpgradeBuilding.name}</h3>
-                <p className="text-xs text-slate-400">
+                <h3 className="text-base font-semibold text-zinc-100">{activeUpgradeBuilding.name}</h3>
+                <p className="text-xs text-zinc-400">
                   {BUILDING_DEFS[activeUpgradeBuilding.building_type].tier} · Level {activeUpgradeBuilding.level}/5
                 </p>
               </div>
               <button
                 onClick={() => setSelectedBuilding(null)}
-                className="text-xs text-slate-400 hover:text-slate-200"
+                className="text-xs text-zinc-400 hover:text-zinc-200"
               >
                 Schließen
               </button>
             </div>
 
             {/* Level Upgrade */}
-            <div className="p-4 rounded-lg bg-[#0c1117] border border-slate-800 flex items-center justify-between">
+            <div className="p-4 rounded-lg bg-[#0b0b0d] border border-zinc-800 flex items-center justify-between">
               <div>
-                <div className="text-sm font-medium text-slate-100 flex items-center gap-1.5">
-                  <ArrowUpCircle className="w-4 h-4 text-sky-400" />
+                <div className="text-sm font-medium text-zinc-100 flex items-center gap-1.5">
+                  <ArrowUpCircle className="w-4 h-4 text-zinc-300" />
                   Gebäude-Ausbau (Level {activeUpgradeBuilding.level} → {Math.min(5, activeUpgradeBuilding.level + 1)})
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">+15 % Tempo & +5 % Output pro Level</p>
+                <p className="text-xs text-zinc-400 mt-0.5">+15 % Tempo & +5 % Output pro Level</p>
               </div>
               {activeUpgradeBuilding.level < 5 ? (
                 <button
@@ -350,7 +351,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                       `${activeUpgradeBuilding.name} ausgebaut!`
                     )
                   }
-                  className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs font-medium cursor-pointer"
                 >
                   $
                   {Math.round(
@@ -364,7 +365,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
 
             {/* 3 Specialized Modules */}
             <div className="space-y-2.5">
-              <div className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+              <div className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Spezialisierte Gebäude-Module
               </div>
               {BUILDING_DEFS[activeUpgradeBuilding.building_type].upgrades.map((upg) => {
@@ -373,16 +374,16 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 return (
                   <div
                     key={upg.id}
-                    className="p-3.5 rounded-lg bg-[#0c1117] border border-slate-800 flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-lg bg-[#0b0b0d] border border-zinc-800 flex items-center justify-between gap-3"
                   >
                     <div>
-                      <div className="text-xs font-semibold text-slate-100">
+                      <div className="text-xs font-semibold text-zinc-100">
                         {upg.name}{" "}
                         <span className="font-mono text-amber-400">
                           ({curLvl}/{upg.maxLevel})
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400">{upg.description}</p>
+                      <p className="text-[11px] text-zinc-400">{upg.description}</p>
                     </div>
                     {curLvl < upg.maxLevel ? (
                       <button
@@ -398,7 +399,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                             `Modul ${upg.name} installiert!`
                           )
                         }
-                        className="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-100 cursor-pointer"
+                        className="shrink-0 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-100 cursor-pointer"
                       >
                         ${nextCost.toLocaleString("de-DE")}
                       </button>
@@ -416,14 +417,14 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
       {/* Modal: Start Production */}
       {prodModalBuilding && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-[#131a24] border border-slate-700 rounded-xl max-w-lg w-full p-6 space-y-4">
+          <div className="bg-[#141417] border border-zinc-700 rounded-xl max-w-lg w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-100">
+              <h3 className="text-base font-semibold text-zinc-100">
                 Produktion starten · {prodModalBuilding.name}
               </h3>
               <button
                 onClick={() => setProdModalBuilding(null)}
-                className="text-xs text-slate-400 hover:text-slate-200"
+                className="text-xs text-zinc-400 hover:text-zinc-200"
               >
                 Schließen
               </button>
@@ -434,7 +435,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 (i) => i.building_type === prodModalBuilding.building_type
               );
               const selectedItem = producible.find((i) => i.id === selectedItemId) || producible[0];
-              if (!selectedItem) return <p className="text-xs text-slate-400">Keine Rezepte.</p>;
+              if (!selectedItem) return <p className="text-xs text-zinc-400">Keine Rezepte.</p>;
 
               const itemRecipes = state.recipes.filter((r) => r.output_item_id === selectedItem.id);
               const baseOut = itemRecipes.length > 0 ? itemRecipes[0].output_quantity : 20;
@@ -444,10 +445,11 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
               );
               const unlockedQ = getUnlockedQ(selectedItem.id);
 
+              const qTimeMult = QUALITY_TIME_MULTIPLIER[selectedQuality] || 1.0;
               const baseTime =
                 state.gameState.speedMode === "fast"
-                  ? Math.max(6, Math.round(selectedItem.production_time_sec / 240))
-                  : selectedItem.production_time_sec;
+                  ? Math.max(6, Math.round((selectedItem.production_time_sec / 240) * qTimeMult))
+                  : Math.round(selectedItem.production_time_sec * qTimeMult);
               const estDuration = Math.max(
                 4,
                 Math.round((baseTime * batches) / prodModalBuilding.bonuses.totalSpeedMultiplier)
@@ -456,14 +458,14 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
               return (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1.5">Produkt wählen</label>
+                    <label className="block text-xs text-zinc-400 mb-1.5">Produkt wählen</label>
                     <select
                       value={selectedItem.id}
                       onChange={(e) => {
                         setSelectedItemId(Number(e.target.value));
                         setSelectedQuality(1);
                       }}
-                      className="w-full px-3 py-2 rounded-lg bg-[#0c1117] border border-slate-700 text-sm text-slate-100"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm text-zinc-100"
                     >
                       {producible.map((it) => (
                         <option key={it.id} value={it.id}>
@@ -475,7 +477,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-slate-400 mb-1.5">Qualitätsstufe (erforscht: Q{unlockedQ})</label>
+                      <label className="block text-xs text-zinc-400 mb-1.5">Qualitätsstufe (erforscht: Q{unlockedQ})</label>
                       <div className="flex gap-1">
                         {[1, 2, 3, 4, 5].map((q) => {
                           const locked = q > unlockedQ;
@@ -487,10 +489,10 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                               onClick={() => setSelectedQuality(q)}
                               className={`flex-1 py-1.5 rounded text-xs font-mono border transition ${
                                 selectedQuality === q
-                                  ? "bg-sky-600 border-sky-500 text-white"
+                                  ? "bg-zinc-100 border-zinc-100 text-zinc-950 font-semibold"
                                   : locked
-                                  ? "bg-[#0c1117] border-slate-800 text-slate-600 cursor-not-allowed"
-                                  : "bg-[#0c1117] border-slate-700 text-slate-300 hover:border-slate-500"
+                                  ? "bg-[#0b0b0d] border-zinc-800 text-zinc-600 cursor-not-allowed"
+                                  : "bg-[#0b0b0d] border-zinc-700 text-zinc-300 hover:border-zinc-500"
                               }`}
                             >
                               {locked ? <Lock className="w-3 h-3 mx-auto" /> : `Q${q}`}
@@ -501,34 +503,34 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                     </div>
 
                     <div>
-                      <label className="block text-xs text-slate-400 mb-1.5">Chargen (1–10)</label>
+                      <label className="block text-xs text-zinc-400 mb-1.5">Chargen (1–10)</label>
                       <input
                         type="number"
                         min={1}
                         max={10}
                         value={batches}
                         onChange={(e) => setBatches(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
-                        className="w-full px-3 py-1.5 rounded-lg bg-[#0c1117] border border-slate-700 text-sm text-slate-100 font-mono"
+                        className="w-full px-3 py-1.5 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm text-zinc-100 font-mono"
                       />
                     </div>
                   </div>
 
                   {/* Inputs check */}
-                  <div className="p-3.5 rounded-lg bg-[#0c1117] border border-slate-800 space-y-2">
+                  <div className="p-3.5 rounded-lg bg-[#0b0b0d] border border-zinc-800 space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-400">Erwarteter Output:</span>
+                      <span className="text-zinc-400">Erwarteter Output:</span>
                       <span className="font-mono text-emerald-400 font-semibold">
                         {totalOut}× {selectedItem.name} (Q{selectedQuality})
                       </span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-400">Dauer ({state.gameState.speedMode === "fast" ? "Schnelltest" : "Echtzeit"}):</span>
-                      <span className="font-mono text-sky-400">{formatDuration(estDuration)}</span>
+                      <span className="text-zinc-400">Dauer ({state.gameState.speedMode === "fast" ? "Schnelltest" : "Echtzeit"}):</span>
+                      <span className="font-mono text-zinc-300">{formatDuration(estDuration)}</span>
                     </div>
 
                     {itemRecipes.length > 0 && (
-                      <div className="pt-2 border-t border-slate-800 space-y-1">
-                        <span className="text-[11px] text-slate-400">Benötigte Ressourcen:</span>
+                      <div className="pt-2 border-t border-zinc-800 space-y-1">
+                        <span className="text-[11px] text-zinc-400">Benötigte Ressourcen:</span>
                         {itemRecipes.map((r) => {
                           let qty = r.input_quantity * batches * prodModalBuilding.bonuses.inputEfficiencyMultiplier;
                           if (
@@ -544,7 +546,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                           const ok = avail >= needed;
                           return (
                             <div key={r.id} className="flex justify-between text-xs font-mono">
-                              <span className="text-slate-300">
+                              <span className="text-zinc-300">
                                 {r.input_name} (Q{reqQ}+)
                               </span>
                               <span className={ok ? "text-emerald-400" : "text-rose-400"}>
@@ -573,7 +575,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                       );
                       setProdModalBuilding(null);
                     }}
-                    className="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium cursor-pointer"
+                    className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-sm font-medium cursor-pointer"
                   >
                     Produktion jetzt starten
                   </button>

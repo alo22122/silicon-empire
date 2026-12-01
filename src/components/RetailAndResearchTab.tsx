@@ -46,40 +46,40 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-slate-100">Tech-Stores (Einzelhandel B2C)</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-lg font-semibold text-zinc-100">Tech-Stores (Einzelhandel B2C)</h2>
+        <p className="text-xs text-zinc-400">
           Bestücke deine Stores mit Endprodukten. Je fairer der Preis und je höher die Qualität (Q1–Q5), desto schneller kaufen Konsumenten deine Regale leer.
         </p>
       </div>
 
       {retailBuildings.length === 0 ? (
-        <div className="p-8 rounded-xl border border-dashed border-slate-800 bg-[#131a24] text-center">
-          <Store className="w-8 h-8 text-slate-500 mx-auto mb-2" />
-          <p className="text-sm text-slate-300 font-medium">Noch kein Tech-Store gebaut</p>
-          <p className="text-xs text-slate-400 mt-1">
+        <div className="p-8 rounded-xl border border-dashed border-zinc-800 bg-[#141417] text-center">
+          <Store className="w-8 h-8 text-zinc-500 mx-auto mb-2" />
+          <p className="text-sm text-zinc-300 font-medium">Noch kein Tech-Store gebaut</p>
+          <p className="text-xs text-zinc-400 mt-1">
             Errichte zuerst einen „Tech-Store“ auf einem freien Bauplatz im Firmengelände.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Stock Form */}
-          <div className="rounded-xl border border-slate-800 bg-[#131a24] p-5 space-y-4 h-fit">
-            <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-              <Store className="w-4 h-4 text-sky-400" /> Regal bestücken
+          <div className="rounded-xl border border-zinc-800 bg-[#141417] p-5 space-y-4 h-fit">
+            <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+              <Store className="w-4 h-4 text-zinc-300" /> Regal bestücken
             </h3>
 
             {endProductsInInv.length === 0 ? (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Keine Endprodukte im Lager. Produziere zuerst Smartphones, Laptops oder Server in einer Montagehalle (oder kaufe sie an der Börse).
               </p>
             ) : (
               <>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Tech-Store wählen</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Tech-Store wählen</label>
                   <select
                     value={selectedStoreId || retailBuildings[0].id}
                     onChange={(e) => setSelectedStoreId(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0c1117] border border-slate-700 text-sm text-slate-100"
+                    className="w-full px-3 py-2 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm text-zinc-100"
                   >
                     {retailBuildings.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -90,7 +90,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Endprodukt aus Lager</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Endprodukt aus Lager</label>
                   <select
                     value={activeInv?.id || 0}
                     onChange={(e) => {
@@ -100,7 +100,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
                         setSellPrice(Math.round(inv.base_npc_price * (QUALITY_PRICE_MULTIPLIER[inv.quality] || 1)));
                       }
                     }}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0c1117] border border-slate-700 text-sm text-slate-100"
+                    className="w-full px-3 py-2 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm text-zinc-100"
                   >
                     {endProductsInInv.map((i) => (
                       <option key={i.id} value={i.id}>
@@ -112,32 +112,32 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Menge</label>
+                    <label className="block text-xs text-zinc-400 mb-1">Menge</label>
                     <input
                       type="number"
                       min={1}
                       max={activeInv?.quantity || 1}
                       value={stockQty}
                       onChange={(e) => setStockQty(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full px-3 py-2 rounded-lg bg-[#0c1117] border border-slate-700 text-sm text-slate-100 font-mono"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm text-zinc-100 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Verkaufspreis ($)</label>
+                    <label className="block text-xs text-zinc-400 mb-1">Verkaufspreis ($)</label>
                     <input
                       type="number"
                       min={1}
                       value={sellPrice}
                       onChange={(e) => setSellPrice(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full px-3 py-2 rounded-lg bg-[#0c1117] border border-slate-700 text-sm text-slate-100 font-mono"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0b0b0d] border border-zinc-700 text-sm text-zinc-100 font-mono"
                     />
                   </div>
                 </div>
 
                 {activeInv && (
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-zinc-400">
                     Empfohlener Marktpreis (Q{activeInv.quality}):{" "}
-                    <span className="font-mono text-slate-200">
+                    <span className="font-mono text-zinc-200">
                       ${Math.round(activeInv.base_npc_price * (QUALITY_PRICE_MULTIPLIER[activeInv.quality] || 1))}
                     </span>
                   </p>
@@ -158,7 +158,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
                       `${stockQty}× ${activeInv.name} in den Tech-Store gelegt!`
                     )
                   }
-                  className="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium cursor-pointer"
+                  className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-sm font-medium cursor-pointer"
                 >
                   Ins Regal legen
                 </button>
@@ -169,24 +169,24 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
           {/* Active Retail Shelves */}
           <div className="lg:col-span-2 space-y-3">
             {state.retailStock.length === 0 ? (
-              <div className="p-8 rounded-xl border border-slate-800 bg-[#131a24] text-center text-xs text-slate-400">
+              <div className="p-8 rounded-xl border border-zinc-800 bg-[#141417] text-center text-xs text-zinc-400">
                 Aktuell liegen keine Produkte in deinen Tech-Stores.
               </div>
             ) : (
               state.retailStock.map((rs) => (
                 <div
                   key={rs.id}
-                  className="p-4 rounded-xl border border-slate-800 bg-[#131a24] flex flex-wrap items-center justify-between gap-4"
+                  className="p-4 rounded-xl border border-zinc-800 bg-[#141417] flex flex-wrap items-center justify-between gap-4"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-slate-100">{rs.item_name}</span>
-                      <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-sky-500/15 text-sky-300">
+                      <span className="font-semibold text-sm text-zinc-100">{rs.item_name}</span>
+                      <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-200">
                         Q{rs.quality}
                       </span>
-                      <span className="text-xs text-slate-400">· {rs.building_name}</span>
+                      <span className="text-xs text-zinc-400">· {rs.building_name}</span>
                     </div>
-                    <div className="flex flex-wrap gap-4 mt-2 text-xs text-slate-300 font-mono tabular-nums">
+                    <div className="flex flex-wrap gap-4 mt-2 text-xs text-zinc-300 font-mono tabular-nums">
                       <span>Bestand: {rs.quantity} Stk</span>
                       <span>Preis: ${rs.sell_price.toFixed(0)}</span>
                       <span>Verkauft: {rs.sold_total} Stk</span>
@@ -195,7 +195,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
 
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <div className="text-[11px] text-slate-400">Kasse</div>
+                      <div className="text-[11px] text-zinc-400">Kasse</div>
                       <div className="text-sm font-mono font-semibold text-emerald-400 tabular-nums">
                         ${rs.pending_revenue.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
@@ -205,7 +205,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
                       onClick={() =>
                         apiPost({ action: "collect", stockId: rs.id }, "Umsatz aus Kasse verbucht!")
                       }
-                      className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
                     >
                       <Coins className="w-3.5 h-3.5" /> Kassieren
                     </button>
@@ -247,21 +247,21 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-slate-100">Forschung & Qualität (Q1–Q5)</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-lg font-semibold text-zinc-100">Forschung & Qualität (Q1–Q5)</h2>
+        <p className="text-xs text-zinc-400">
           Erforsche höhere Qualitätsstufen für einzelne Items. Höhere Qualität erzielt bis zu 2,5× höhere Preise im Tech-Store und erfüllt anspruchsvolle NPC-Aufträge.
         </p>
       </div>
 
       {activeJob && (
-        <div className="p-4 rounded-xl border border-sky-500/40 bg-sky-500/10 flex flex-wrap items-center justify-between gap-4">
+        <div className="p-4 rounded-xl border border-zinc-700 bg-zinc-800/60 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <FlaskConical className="w-5 h-5 text-sky-400" />
+            <FlaskConical className="w-5 h-5 text-zinc-300" />
             <div>
-              <div className="text-sm font-semibold text-slate-100">
+              <div className="text-sm font-semibold text-zinc-100">
                 Aktive Forschung: {activeJob.item_name} → Q{activeJob.target_quality}
               </div>
-              <div className="text-xs text-slate-300 font-mono flex items-center gap-1.5">
+              <div className="text-xs text-zinc-300 font-mono flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
                 {activeJob.end_time <= liveNow
                   ? "Abgeschlossen!"
@@ -294,16 +294,16 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
             return (
               <div
                 key={item.id}
-                className="p-4 rounded-xl border border-slate-800 bg-[#131a24] flex items-center justify-between gap-3"
+                className="p-4 rounded-xl border border-zinc-800 bg-[#141417] flex items-center justify-between gap-3"
               >
                 <div>
-                  <div className="text-sm font-semibold text-slate-100">{item.name}</div>
+                  <div className="text-sm font-semibold text-zinc-100">{item.name}</div>
                   <div className="flex items-center gap-1.5 mt-1">
                     {[1, 2, 3, 4, 5].map((q) => (
                       <span
                         key={q}
                         className={`px-1.5 py-0.5 text-[10px] font-mono rounded ${
-                          q <= unlocked ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-500"
+                          q <= unlocked ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-800 text-zinc-500"
                         }`}
                       >
                         Q{q}
@@ -318,7 +318,7 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
                     onClick={() =>
                       apiPost({ action: "start", itemId: item.id }, `Forschung für ${item.name} Q${nextQ} gestartet!`)
                     }
-                    className="shrink-0 px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-medium cursor-pointer"
+                    className="shrink-0 px-3 py-2 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs font-medium cursor-pointer"
                   >
                     Q{nextQ} · ${cfg.cost.toLocaleString("de-DE")}
                   </button>

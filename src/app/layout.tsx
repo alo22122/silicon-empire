@@ -17,7 +17,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de" className={`${inter.variable} ${mono.variable} dark`}>
-      <body className="min-h-screen bg-[#0c1117] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+      <body className="min-h-screen bg-[#0b0b0d] text-zinc-100 antialiased selection:bg-zinc-600/40 selection:text-zinc-100">
         {children}
       </body>
     </html>

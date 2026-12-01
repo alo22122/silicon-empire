@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getSessionUserId } from "@/lib/auth";
 import { addInventory, computeBuildingBonuses, getGameState, type BuildingRow } from "@/lib/game-engine";
+import { QUALITY_TIME_MULTIPLIER } from "@/lib/catalog";
 
 export async function POST(req: Request) {
   try {
@@ -108,7 +109,11 @@ export async function POST(req: Request) {
           }
         }
 
-        const baseTime = speedMode === "fast" ? Math.max(6, Math.round(item.production_time_sec / 240)) : item.production_time_sec;
+        const qTimeMult = QUALITY_TIME_MULTIPLIER[quality] || 1.0;
+        const baseTime =
+          speedMode === "fast"
+            ? Math.max(6, Math.round((item.production_time_sec / 240) * qTimeMult))
+            : Math.round(item.production_time_sec * qTimeMult);
         const duration = Math.max(4, Math.round((baseTime * batches) / bonuses.totalSpeedMultiplier));
         const endTime = gameNow + duration;
 
