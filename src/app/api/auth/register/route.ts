@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { hashPassword, SESSION_COOKIE_NAME, signSessionToken } from "@/lib/auth";
 import { addInventory, addTransaction, getGameNow } from "@/lib/game-engine";
+import { SPECIALIZATIONS, type SpecializationId } from "@/lib/catalog";
 
 export async function POST(req: Request) {
   try {
@@ -9,6 +10,8 @@ export async function POST(req: Request) {
     const username = String(body.username || "").trim().toLowerCase();
     const password = String(body.password || "");
     const companyName = String(body.company_name || "").trim();
+    const specId = (body.specialization as SpecializationId) || "tech";
+    const spec = SPECIALIZATIONS[specId] || SPECIALIZATIONS.tech;
 
     if (username.length < 3 || password.length < 4 || companyName.length < 2) {
       return NextResponse.json(
@@ -27,31 +30,31 @@ export async function POST(req: Request) {
     const pwHash = hashPassword(password);
 
     const tx = db.transaction(() => {
+      // Players start with 0 buildings (all 6 plots empty) and a chosen specialization!
       const res = db
         .prepare(
-          "INSERT INTO users (username, password_hash, company_name, cash, max_slots, is_bot, created_at) VALUES (?, ?, ?, 75000, 6, 0, ?)"
+          "INSERT INTO users (username, password_hash, company_name, cash, max_slots, is_bot, bot_specialty, created_at) VALUES (?, ?, ?, ?, 6, 0, ?, ?)"
         )
-        .run(username, pwHash, companyName, now);
+        .run(username, pwHash, companyName, spec.startingCash, spec.id, now);
       const userId = Number(res.lastInsertRowid);
 
-      db.prepare(
-        "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, 'power_plant', 'Power Plant #1', 1, 0, '{}')"
-      ).run(userId);
-      db.prepare(
-        "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, 'mine', 'Ore & Mineral Mine #1', 1, 1, '{}')"
-      ).run(userId);
-
-      const starterItems = [
-        { slug: "power", qty: 150 },
-        { slug: "copper_ore", qty: 25 },
-        { slug: "quartz_sand", qty: 25 },
-      ];
-      for (const s of starterItems) {
+      for (const s of spec.starterMaterials) {
         const row = db.prepare("SELECT id FROM items WHERE slug = ?").get(s.slug) as { id: number } | undefined;
         if (row) addInventory(db, userId, row.id, 1, s.qty);
       }
 
-      addTransaction(db, userId, "seed", 75000, `Starting Capital — ${companyName}`, now);
+      // Unlock technologies granted by the chosen specialization
+      for (const slug of spec.unlockedSlugs) {
+        const row = db.prepare("SELECT id FROM items WHERE slug = ?").get(slug) as { id: number } | undefined;
+        if (row) {
+          db.prepare("INSERT OR IGNORE INTO research_progress (user_id, item_id, unlocked_quality) VALUES (?, ?, 1)").run(
+            userId,
+            row.id
+          );
+        }
+      }
+
+      addTransaction(db, userId, "seed", spec.startingCash, `Starting Capital (${spec.name}) — ${companyName}`, now);
       return userId;
     });
 

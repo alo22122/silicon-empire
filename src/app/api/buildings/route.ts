@@ -14,10 +14,11 @@ export async function POST(req: Request) {
     const db = getDb();
     const gameNow = getGameNow(db);
 
-    const user = db.prepare("SELECT id, cash, max_slots FROM users WHERE id = ?").get(userId) as {
+    const user = db.prepare("SELECT id, cash, max_slots, bot_specialty FROM users WHERE id = ?").get(userId) as {
       id: number;
       cash: number;
       max_slots: number;
+      bot_specialty: string | null;
     };
 
     if (action === "build") {
@@ -34,8 +35,13 @@ export async function POST(req: Request) {
         .get(userId, slotIndex);
       if (occupied) return NextResponse.json({ error: "Plot already occupied." }, { status: 400 });
 
-      if (user.cash < def.buildCost) {
-        return NextResponse.json({ error: `Insufficient funds ($${def.buildCost.toLocaleString()} needed).` }, { status: 400 });
+      const hasDiscount =
+        (user.bot_specialty === "agri_food" && def.sector === "food_agri") ||
+        (user.bot_specialty === "tech" && def.sector === "tech");
+      const finalBuildCost = hasDiscount ? Math.round(def.buildCost * 0.85) : def.buildCost;
+
+      if (user.cash < finalBuildCost) {
+        return NextResponse.json({ error: `Insufficient funds ($${finalBuildCost.toLocaleString()} needed).` }, { status: 400 });
       }
 
       const countSame = (
@@ -68,11 +74,11 @@ export async function POST(req: Request) {
           }
         }
 
-        db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(def.buildCost, userId);
+        db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(finalBuildCost, userId);
         db.prepare(
           "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, ?, ?, 1, ?, '{}')"
         ).run(userId, buildingType, `${def.name} #${countSame + 1}`, slotIndex);
-        addTransaction(db, userId, "build", -def.buildCost, `Constructed: ${def.name} #${countSame + 1}`, gameNow);
+        addTransaction(db, userId, "build", -finalBuildCost, `Constructed: ${def.name} #${countSame + 1}`, gameNow);
       });
       tx();
       return NextResponse.json({ ok: true });

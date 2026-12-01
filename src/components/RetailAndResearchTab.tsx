@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { BUILDING_DEFS, QUALITY_PRICE_MULTIPLIER, RESEARCH_COSTS, TECH_TREE_META, type ItemCategory, type SectorType } from "@/lib/catalog";
+import { useCallback, useState } from "react";
+import { QUALITY_PRICE_MULTIPLIER, RESEARCH_COSTS, TECH_BRANCHES, TECH_TREE_META, type ItemCategory, type TechBranchDef } from "@/lib/catalog";
 import type { FullGameState } from "@/types/game";
-import { Store, FlaskConical, Coins, Clock, CheckCircle2, Lock } from "lucide-react";
+import { Store, FlaskConical, Coins, Clock, CheckCircle2, Lock, ArrowLeft } from "lucide-react";
 
 interface Props {
   state: FullGameState;
@@ -220,10 +220,8 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
 
 export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
   const [busy, setBusy] = useState(false);
-  const [sectorFilter, setSectorFilter] = useState<"all" | SectorType>("all");
-  const [lines, setLines] = useState<Array<{ x1: number; y1: number; x2: number; y2: number; unlocked: boolean }>>([]);
-  const treeRef = useRef<HTMLDivElement | null>(null);
-  const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [activeBranchId, setActiveBranchId] = useState<TechBranchDef["id"] | null>(null);
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
   async function apiPost(body: Record<string, unknown>, msg: string) {
     setBusy(true);
@@ -245,12 +243,6 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
   }
 
   const activeJob = state.researchJobs[0];
-  const tiers: Array<{ cat: ItemCategory; title: string; subtitle: string }> = [
-    { cat: "raw", title: "Tier 1 · Base Resources", subtitle: "Unlocked from start" },
-    { cat: "intermediate", title: "Tier 2 · Refining & Food", subtitle: "Requires Tier 1" },
-    { cat: "component", title: "Tier 3 · Components", subtitle: "Requires Tier 2" },
-    { cat: "end_product", title: "Tier 4 · End Products", subtitle: "Requires Tier 3" },
-  ];
 
   const isItemUnlocked = useCallback(
     (slug: string, cat: ItemCategory): boolean => {
@@ -263,78 +255,37 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
     [state.items, state.researchProgress]
   );
 
-  const getItemSector = useCallback((item: { slug: string; building_type: string }): SectorType => {
-    if (TECH_TREE_META[item.slug]) return TECH_TREE_META[item.slug].sector;
-    return BUILDING_DEFS[item.building_type as keyof typeof BUILDING_DEFS]?.sector || "tech";
-  }, []);
+  const activeBranch = TECH_BRANCHES.find((b) => b.id === activeBranchId) || null;
 
-  const computeLines = useCallback(() => {
-    const container = treeRef.current;
-    if (!container) return;
-    const cRect = container.getBoundingClientRect();
-    const nextLines: Array<{ x1: number; y1: number; x2: number; y2: number; unlocked: boolean }> = [];
-
-    for (const item of state.items) {
-      const meta = TECH_TREE_META[item.slug];
-      if (!meta?.reqSlug) continue;
-      const fromEl = nodeRefs.current[meta.reqSlug];
-      const toEl = nodeRefs.current[item.slug];
-      if (!fromEl || !toEl) continue;
-
-      const fRect = fromEl.getBoundingClientRect();
-      const tRect = toEl.getBoundingClientRect();
-      nextLines.push({
-        x1: fRect.right - cRect.left,
-        y1: fRect.top + fRect.height / 2 - cRect.top,
-        x2: tRect.left - cRect.left,
-        y2: tRect.top + tRect.height / 2 - cRect.top,
-        unlocked: isItemUnlocked(item.slug, item.category),
-      });
-    }
-    setLines(nextLines);
-  }, [state.items, isItemUnlocked]);
-
-  useEffect(() => {
-    const id = setTimeout(computeLines, 40);
-    window.addEventListener("resize", computeLines);
-    return () => {
-      clearTimeout(id);
-      window.removeEventListener("resize", computeLines);
-    };
-  }, [computeLines, sectorFilter, state.researchProgress]);
+  // Radial coordinates for nodes around center (400, 310)
+  const CX = 400;
+  const CY = 310;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-zinc-100">Research & Technology Tree</h2>
+          <h2 className="text-lg font-semibold text-zinc-100">
+            {activeBranch ? `Research · ${activeBranch.name}` : "Research & Technology Hub"}
+          </h2>
           <p className="text-xs text-zinc-400">
-            Unlock technologies across Energy & Metals, Food & Agriculture, and Semiconductors, then upgrade Quality (Q1 → Q5).
+            {activeBranch
+              ? "Click any connected node around the central hub to unlock it or research Q2–Q5."
+              : "Select a technology circle below to enter its connected research network."}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {(
-            [
-              ["all", "All Sectors"],
-              ["energy_metals", "Energy & Metals"],
-              ["food_agri", "Food & Agri"],
-              ["tech", "Semiconductors & Tech"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => setSectorFilter(id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition ${
-                sectorFilter === id
-                  ? "bg-zinc-100 border-zinc-100 text-zinc-950 font-semibold"
-                  : "bg-[#141417] border-zinc-800 text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {activeBranch && (
+          <button
+            onClick={() => {
+              setActiveBranchId(null);
+              setSelectedSlug(null);
+            }}
+            className="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-100 flex items-center gap-1.5 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> All Tech Circles
+          </button>
+        )}
       </div>
 
       {activeJob && (
@@ -368,112 +319,208 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
         </div>
       )}
 
-      {/* Visual Connected Tech Tree */}
-      <div className="overflow-x-auto pb-2">
-        <div ref={treeRef} className="relative min-w-[980px] grid grid-cols-4 gap-8">
-          <svg className="pointer-events-none absolute inset-0 w-full h-full z-0">
-            {lines.map((l, idx) => {
-              const mx = (l.x1 + l.x2) / 2;
-              return (
-                <path
-                  key={idx}
-                  d={`M ${l.x1} ${l.y1} C ${mx} ${l.y1}, ${mx} ${l.y2}, ${l.x2} ${l.y2}`}
-                  fill="none"
-                  stroke={l.unlocked ? "#34d399" : "#3f3f46"}
-                  strokeWidth={l.unlocked ? 2 : 1.5}
-                  strokeDasharray={l.unlocked ? undefined : "4 3"}
-                  opacity={l.unlocked ? 0.75 : 0.65}
-                />
-              );
-            })}
+      {!activeBranch ? (
+        /* LEVEL 1: 4 Connected Category Circles */
+        <div className="rounded-xl border border-zinc-800 bg-[#141417] p-8 relative overflow-hidden">
+          <svg className="hidden md:block pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 1000 320" preserveAspectRatio="none">
+            <line x1="200" y1="160" x2="400" y2="160" stroke="#3f3f46" strokeWidth="2" strokeDasharray="5 4" />
+            <line x1="400" y1="160" x2="600" y2="160" stroke="#3f3f46" strokeWidth="2" strokeDasharray="5 4" />
+            <line x1="600" y1="160" x2="800" y2="160" stroke="#3f3f46" strokeWidth="2" strokeDasharray="5 4" />
           </svg>
 
-          {tiers.map((t) => {
-            const tierItems = state.items.filter(
-              (i) => i.category === t.cat && (sectorFilter === "all" || getItemSector(i) === sectorFilter)
-            );
-            return (
-              <div key={t.cat} className="relative z-10 rounded-xl border border-zinc-800 bg-[#141417]/95 p-4 space-y-3">
-                <div>
-                  <div className="text-sm font-semibold text-zinc-100">{t.title}</div>
-                  <div className="text-[11px] text-zinc-400">{t.subtitle}</div>
-                </div>
+          <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 place-items-center py-4">
+            {TECH_BRANCHES.map((branch) => {
+              const branchItems = branch.itemSlugs
+                .map((s) => state.items.find((x) => x.slug === s))
+                .filter((x): x is NonNullable<typeof x> => Boolean(x));
+              const unlockedCount = branchItems.filter((it) => isItemUnlocked(it.slug, it.category)).length;
 
-                <div className="space-y-2.5">
-                  {tierItems.map((item) => {
-                    const unlocked = isItemUnlocked(item.slug, item.category);
-                    const meta = TECH_TREE_META[item.slug];
-                    const reqItem = meta?.reqSlug ? state.items.find((x) => x.slug === meta.reqSlug) : null;
-                    const reqMet = !reqItem || isItemUnlocked(reqItem.slug, reqItem.category);
+              return (
+                <button
+                  key={branch.id}
+                  onClick={() => {
+                    setActiveBranchId(branch.id);
+                    setSelectedSlug(branch.itemSlugs[0] || null);
+                  }}
+                  className="w-48 h-48 rounded-full border-2 border-zinc-700 hover:border-zinc-200 bg-[#0b0b0d] hover:bg-zinc-900 flex flex-col items-center justify-center text-center p-5 transition-all cursor-pointer shadow-xl group"
+                >
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 mb-1">
+                    {unlockedCount} / {branchItems.length} Unlocked
+                  </span>
+                  <span className="text-sm font-semibold text-zinc-100 group-hover:text-white">
+                    {branch.name}
+                  </span>
+                  <span className="text-[11px] text-zinc-400 mt-1.5 leading-snug">{branch.subtitle}</span>
+                  <span className="mt-3 text-[10px] font-mono text-zinc-300 underline">Enter Circle →</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        /* LEVEL 2: Inside Selected Circle — Central Hub + Radial Connected Nodes */
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 rounded-xl border border-zinc-800 bg-[#141417] p-4 overflow-x-auto">
+            {(() => {
+              const branchItems = activeBranch.itemSlugs
+                .map((s) => state.items.find((x) => x.slug === s))
+                .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+              const innerItems = branchItems.filter((it) => {
+                const meta = TECH_TREE_META[it.slug];
+                return !meta?.reqSlug || !activeBranch.itemSlugs.includes(meta.reqSlug);
+              });
+              const outerItems = branchItems.filter((it) => !innerItems.includes(it));
+
+              const pos: Record<string, { x: number; y: number }> = {};
+              innerItems.forEach((it, idx) => {
+                const angle = (2 * Math.PI * idx) / Math.max(1, innerItems.length) - Math.PI / 2;
+                const r = outerItems.length > 0 ? 150 : 210;
+                pos[it.slug] = { x: CX + r * Math.cos(angle), y: CY + r * Math.sin(angle) };
+              });
+              outerItems.forEach((it, idx) => {
+                const angle = (2 * Math.PI * idx) / Math.max(1, outerItems.length) - Math.PI / 2 + 0.25;
+                const r = 255;
+                pos[it.slug] = { x: CX + r * Math.cos(angle), y: CY + r * Math.sin(angle) };
+              });
+
+              return (
+                <div className="relative mx-auto" style={{ width: 800, height: 620 }}>
+                  <svg className="absolute inset-0 w-full h-full pointer-events-none">
+                    {branchItems.map((it) => {
+                      const p = pos[it.slug];
+                      const meta = TECH_TREE_META[it.slug];
+                      const reqInBranch = meta?.reqSlug && pos[meta.reqSlug] ? pos[meta.reqSlug] : null;
+                      const from = reqInBranch || { x: CX, y: CY };
+                      const unlocked = isItemUnlocked(it.slug, it.category);
+                      return (
+                        <line
+                          key={it.slug}
+                          x1={from.x}
+                          y1={from.y}
+                          x2={p.x}
+                          y2={p.y}
+                          stroke={unlocked ? "#34d399" : "#3f3f46"}
+                          strokeWidth={unlocked ? 2.2 : 1.5}
+                          strokeDasharray={unlocked ? undefined : "4 3"}
+                          opacity={unlocked ? 0.85 : 0.7}
+                        />
+                      );
+                    })}
+                  </svg>
+
+                  {/* Center Hub Circle */}
+                  <div
+                    style={{ left: CX - 64, top: CY - 64, width: 128, height: 128 }}
+                    className="absolute rounded-full border-2 border-zinc-200 bg-[#0b0b0d] flex flex-col items-center justify-center text-center p-3 shadow-2xl z-10"
+                  >
+                    <span className="text-[10px] font-mono text-zinc-400 uppercase">Branch</span>
+                    <span className="text-xs font-bold text-zinc-100 leading-tight mt-0.5">{activeBranch.name}</span>
+                  </div>
+
+                  {/* Radial Tech Nodes */}
+                  {branchItems.map((it) => {
+                    const p = pos[it.slug];
+                    const unlocked = isItemUnlocked(it.slug, it.category);
                     const unlockedQ =
-                      state.researchProgress.find((r) => r.item_id === item.id)?.unlocked_quality || 1;
-                    const nextQ = unlockedQ + 1;
-                    const qCfg = RESEARCH_COSTS[nextQ];
+                      state.researchProgress.find((r) => r.item_id === it.id)?.unlocked_quality || 1;
+                    const isSel = selectedSlug === it.slug;
 
                     return (
-                      <div
-                        key={item.id}
-                        ref={(el) => {
-                          nodeRefs.current[item.slug] = el;
-                        }}
-                        className={`p-3 rounded-lg border bg-[#0b0b0d] space-y-2 ${
-                          unlocked ? "border-zinc-700" : "border-zinc-800/70 opacity-80"
+                      <button
+                        key={it.slug}
+                        onClick={() => setSelectedSlug(it.slug)}
+                        style={{ left: p.x - 56, top: p.y - 28, width: 112, height: 56 }}
+                        className={`absolute rounded-xl border px-2 py-1.5 flex flex-col items-center justify-center text-center transition cursor-pointer z-10 ${
+                          isSel
+                            ? "bg-zinc-100 border-white text-zinc-950 font-semibold shadow-lg"
+                            : unlocked
+                            ? "bg-[#0b0b0d] border-emerald-500/50 text-zinc-100 hover:border-emerald-400"
+                            : "bg-[#0b0b0d] border-zinc-800 text-zinc-400 hover:border-zinc-600"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-zinc-100">{item.name}</span>
-                          {unlocked ? (
-                            <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-emerald-500/15 text-emerald-300">
-                              Q{unlockedQ}/5
-                            </span>
-                          ) : (
-                            <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-400 flex items-center gap-1">
-                              <Lock className="w-2.5 h-2.5" /> Locked
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="text-[11px] text-zinc-400">
-                          {reqItem ? `Requires: ${reqItem.name}` : "Base Technology"}
-                        </div>
-
-                        {!unlocked && meta ? (
-                          <button
-                            disabled={busy || !reqMet || Boolean(activeJob)}
-                            onClick={() =>
-                              apiPost({ action: "unlock_tech", itemId: item.id }, `Unlocking ${item.name}!`)
-                            }
-                            className="w-full py-1.5 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs cursor-pointer"
-                          >
-                            Unlock · ${meta.unlockCost.toLocaleString("en-US")}
-                          </button>
-                        ) : item.category !== "raw" && unlockedQ < 5 && qCfg ? (
-                          <button
-                            disabled={busy || Boolean(activeJob)}
-                            onClick={() =>
-                              apiPost(
-                                { action: "start", itemId: item.id },
-                                `Started Q${nextQ} research for ${item.name}!`
-                              )
-                            }
-                            className="w-full py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:text-zinc-500 text-zinc-100 text-xs font-medium cursor-pointer"
-                          >
-                            Research Q{nextQ} · ${qCfg.cost.toLocaleString("en-US")}
-                          </button>
-                        ) : (
-                          <div className="text-[11px] font-mono text-zinc-500">
-                            {item.category === "raw" ? "Ready for extraction" : "Max Quality (Q5)"}
-                          </div>
-                        )}
-                      </div>
+                        <span className="text-[11px] leading-tight line-clamp-2">{it.name}</span>
+                        <span className={`text-[9px] font-mono mt-0.5 ${isSel ? "text-zinc-700" : unlocked ? "text-emerald-400" : "text-zinc-500"}`}>
+                          {unlocked ? `Q${unlockedQ}/5` : "Locked"}
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
-              </div>
-            );
-          })}
+              );
+            })()}
+          </div>
+
+          {/* Selected Node Inspector */}
+          <div className="rounded-xl border border-zinc-800 bg-[#141417] p-5 h-fit space-y-4">
+            {(() => {
+              const item = state.items.find((x) => x.slug === selectedSlug) || state.items.find((x) => x.slug === activeBranch.itemSlugs[0]);
+              if (!item) return null;
+              const unlocked = isItemUnlocked(item.slug, item.category);
+              const meta = TECH_TREE_META[item.slug];
+              const reqItem = meta?.reqSlug ? state.items.find((x) => x.slug === meta.reqSlug) : null;
+              const reqMet = !reqItem || isItemUnlocked(reqItem.slug, reqItem.category);
+              const unlockedQ = state.researchProgress.find((r) => r.item_id === item.id)?.unlocked_quality || 1;
+              const nextQ = unlockedQ + 1;
+              const qCfg = RESEARCH_COSTS[nextQ];
+
+              return (
+                <>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-semibold text-zinc-100">{item.name}</h3>
+                    {unlocked ? (
+                      <span className="px-2 py-0.5 text-xs font-mono rounded bg-emerald-500/15 text-emerald-300">
+                        Q{unlockedQ}/5
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 text-xs font-mono rounded bg-zinc-800 text-zinc-400 flex items-center gap-1">
+                        <Lock className="w-3 h-3" /> Locked
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-400">{item.description}</p>
+                  <div className="p-3 rounded-lg bg-[#0b0b0d] border border-zinc-800 space-y-1.5 text-xs font-mono">
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Base Value:</span>
+                      <span className="text-emerald-400">${item.base_npc_price}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Prerequisite:</span>
+                      <span className={reqMet ? "text-emerald-400" : "text-rose-400"}>
+                        {reqItem ? reqItem.name : "None (Base Tech)"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {!unlocked && meta ? (
+                    <button
+                      disabled={busy || !reqMet || Boolean(activeJob)}
+                      onClick={() => apiPost({ action: "unlock_tech", itemId: item.id }, `Unlocking ${item.name}!`)}
+                      className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs cursor-pointer"
+                    >
+                      Unlock Technology · ${meta.unlockCost.toLocaleString("en-US")}
+                    </button>
+                  ) : item.category !== "raw" && unlockedQ < 5 && qCfg ? (
+                    <button
+                      disabled={busy || Boolean(activeJob)}
+                      onClick={() =>
+                        apiPost({ action: "start", itemId: item.id }, `Started Q${nextQ} research for ${item.name}!`)
+                      }
+                      className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs cursor-pointer"
+                    >
+                      Research Quality Q{nextQ} · ${qCfg.cost.toLocaleString("en-US")}
+                    </button>
+                  ) : (
+                    <div className="text-xs font-mono text-emerald-400">
+                      {item.category === "raw" ? "Ready for extraction" : "Max Quality (Q5) reached"}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

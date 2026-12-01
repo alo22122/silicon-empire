@@ -19,9 +19,11 @@ export async function GET() {
     }
 
     const user = db
-      .prepare("SELECT id, username, company_name, cash, max_slots, created_at FROM users WHERE id = ? AND is_bot = 0")
+      .prepare(
+        "SELECT id, username, company_name, cash, max_slots, COALESCE(bot_specialty, 'tech') as specialization, created_at FROM users WHERE id = ? AND is_bot = 0"
+      )
       .get(userId) as
-      | { id: number; username: string; company_name: string; cash: number; max_slots: number; created_at: number }
+      | { id: number; username: string; company_name: string; cash: number; max_slots: number; specialization: string; created_at: number }
       | undefined;
 
     if (!user) {

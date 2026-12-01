@@ -154,6 +154,7 @@ export interface FullGameState {
     company_name: string;
     cash: number;
     max_slots: number;
+    specialization: string;
     created_at: number;
   };
   gameState: {

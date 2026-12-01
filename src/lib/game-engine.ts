@@ -149,6 +149,24 @@ export function computeBuildingBonuses(
     }
   }
 
+  const userSpecRow = db
+    .prepare("SELECT bot_specialty FROM users WHERE id = ?")
+    .get(userId) as { bot_specialty: string | null } | undefined;
+  const userSpec = userSpecRow?.bot_specialty || "tech";
+
+  let originSpeedBonus = 0;
+  let originOutputBonus = 0;
+  let originRetailBonus = 0;
+  if (def) {
+    if (userSpec === "agri_food" && def.sector === "food_agri") originSpeedBonus = 0.2;
+    if (userSpec === "energy_metals" && def.sector === "energy_metals") {
+      originSpeedBonus = 0.2;
+      if (building.building_type === "metal_foundry") originOutputBonus = 0.1;
+    }
+    if (userSpec === "tech" && def.sector === "tech") originSpeedBonus = 0.2;
+    if (userSpec === "retail" && def.sector === "retail") originRetailBonus = 0.2;
+  }
+
   let eventSpeed = 1.0;
   if (activeEvent) {
     if (building.building_type === "mine" && activeEvent.effects.mineSpeedMultiplier) {
@@ -159,8 +177,8 @@ export function computeBuildingBonuses(
     }
   }
 
-  const totalSpeedMultiplier = (1 + specializationSpeedBonus + levelSpeedBonus + upgradeSpeed) * eventSpeed;
-  const outputMultiplier = 1 + upgradeOutput + (building.level - 1) * 0.05;
+  const totalSpeedMultiplier = (1 + specializationSpeedBonus + levelSpeedBonus + upgradeSpeed + originSpeedBonus) * eventSpeed;
+  const outputMultiplier = 1 + upgradeOutput + originOutputBonus + (building.level - 1) * 0.05;
   const inputEfficiencyMultiplier = Math.max(0.55, 1 - upgradeEfficiency);
 
   return {
@@ -169,7 +187,7 @@ export function computeBuildingBonuses(
     totalSpeedMultiplier,
     outputMultiplier,
     inputEfficiencyMultiplier,
-    retailRateMultiplier: 1 + retailRate + (building.level - 1) * 0.1,
+    retailRateMultiplier: 1 + retailRate + originRetailBonus + (building.level - 1) * 0.1,
     retailPriceTolMultiplier: 1 + retailPriceTol,
     retailQualityMarginBonus: retailQualityMargin,
   };

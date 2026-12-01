@@ -298,6 +298,111 @@ export const TECH_TREE_META: Record<string, TechNodeMeta> = {
   ev_ecu: { reqSlug: "industrial_motors", unlockCost: 42000, unlockDurationSec: 720, sector: "tech" },
 };
 
+export type SpecializationId = "agri_food" | "energy_metals" | "tech" | "retail";
+
+export interface SpecializationDef {
+  id: SpecializationId;
+  name: string;
+  tagline: string;
+  bonusText: string;
+  startingCash: number;
+  unlockedSlugs: string[];
+  starterMaterials: Array<{ slug: string; qty: number }>;
+}
+
+export const SPECIALIZATIONS: Record<SpecializationId, SpecializationDef> = {
+  agri_food: {
+    id: "agri_food",
+    name: "Agri-Business & Food",
+    tagline: "Farms, dairies, juice bottleries & supermarkets",
+    bonusText: "+20% Farming & Food speed, -15% Agri facility build cost",
+    startingCash: 90000,
+    unlockedSlugs: ["orange_juice", "pasteurized_milk", "artisan_bread"],
+    starterMaterials: [
+      { slug: "power", qty: 150 },
+      { slug: "iron_ore", qty: 25 },
+      { slug: "copper_ore", qty: 20 },
+      { slug: "quartz_sand", qty: 20 },
+    ],
+  },
+  energy_metals: {
+    id: "energy_metals",
+    name: "Heavy Industry & Metals",
+    tagline: "Power plants, mines, steel foundries & motors",
+    bonusText: "+20% Mining & Metallurgy speed, +10% Foundry output",
+    startingCash: 90000,
+    unlockedSlugs: ["steel_plates", "aluminum_sheets"],
+    starterMaterials: [
+      { slug: "power", qty: 180 },
+      { slug: "iron_ore", qty: 40 },
+      { slug: "copper_ore", qty: 30 },
+      { slug: "quartz_sand", qty: 20 },
+    ],
+  },
+  tech: {
+    id: "tech",
+    name: "Semiconductors & Tech",
+    tagline: "Silicon wafers, chip fabs, displays & AI servers",
+    bonusText: "+20% Chip Fab & Tech speed, -15% Tech facility build cost",
+    startingCash: 95000,
+    unlockedSlugs: ["pure_silicon", "copper_wire", "plastics"],
+    starterMaterials: [
+      { slug: "power", qty: 180 },
+      { slug: "copper_ore", qty: 25 },
+      { slug: "quartz_sand", qty: 40 },
+      { slug: "crude_oil", qty: 20 },
+    ],
+  },
+  retail: {
+    id: "retail",
+    name: "Retail & Trade Syndicate",
+    tagline: "High-volume B2C Supermarkets & Electronics Megastores",
+    bonusText: "+20% faster Retail Store sales, $115,000 starting capital",
+    startingCash: 115000,
+    unlockedSlugs: ["orange_juice", "steel_plates"],
+    starterMaterials: [
+      { slug: "power", qty: 150 },
+      { slug: "iron_ore", qty: 20 },
+      { slug: "copper_ore", qty: 20 },
+      { slug: "quartz_sand", qty: 20 },
+    ],
+  },
+};
+
+export interface TechBranchDef {
+  id: "minerals" | "farming" | "production" | "tech";
+  name: string;
+  subtitle: string;
+  itemSlugs: string[];
+}
+
+export const TECH_BRANCHES: TechBranchDef[] = [
+  {
+    id: "minerals",
+    name: "Minerals & Energy",
+    subtitle: "Raw extraction & industrial power",
+    itemSlugs: ["power", "iron_ore", "copper_ore", "quartz_sand", "lithium", "rare_earths", "crude_oil"],
+  },
+  {
+    id: "farming",
+    name: "Farming & Food",
+    subtitle: "Agriculture, beverages & gourmet food",
+    itemSlugs: ["wheat", "oranges", "cocoa_sugar", "raw_milk", "orange_juice", "pasteurized_milk", "artisan_bread", "gourmet_chocolate", "organic_meal_kit"],
+  },
+  {
+    id: "production",
+    name: "Production & Refining",
+    subtitle: "Smelting, chemicals & industrial motors",
+    itemSlugs: ["steel_plates", "aluminum_sheets", "industrial_motors", "pure_silicon", "copper_wire", "plastics", "lithium_cells"],
+  },
+  {
+    id: "tech",
+    name: "Semiconductors & Tech",
+    subtitle: "Chips, displays, smartphones & AI servers",
+    itemSlugs: ["microchip", "display", "battery", "mainboard", "casing", "budget_phone", "flagship_phone", "gaming_laptop", "ai_server", "ev_ecu"],
+  },
+];
+
 export interface DailyEventDef {
   slug: string;
   title: string;
