@@ -28,12 +28,12 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Anmeldung fehlgeschlagen.");
+        setError(data.error || "Authentication failed.");
       } else {
         onSuccess();
       }
     } catch {
-      setError("Netzwerkfehler beim Verbinden.");
+      setError("Network error while connecting.");
     } finally {
       setLoading(false);
     }
@@ -48,7 +48,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
           </div>
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Silicon Empire</h1>
-            <p className="text-xs text-zinc-400">Tech-Konzern Tycoon · Online-Wirtschaftssimulator</p>
+            <p className="text-xs text-zinc-400">Tech Corporation Tycoon · Economic Simulator</p>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
               mode === "login" ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            Anmelden
+            Sign In
           </button>
           <button
             type="button"
@@ -75,7 +75,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
               mode === "register" ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            Konzern gründen
+            Found Company
           </button>
         </div>
 
@@ -87,7 +87,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Benutzername</label>
+            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Username</label>
             <div className="relative">
               <User className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
               <input
@@ -95,7 +95,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="z. B. ceo_max"
+                placeholder="e.g. ceo_alex"
                 className="w-full pl-9 pr-3 py-2 bg-[#0b0b0d] border border-zinc-700 rounded-lg text-sm text-zinc-100 focus:outline-none focus:border-zinc-400"
               />
             </div>
@@ -103,7 +103,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
 
           {mode === "register" && (
             <div>
-              <label className="block text-xs font-medium text-zinc-400 mb-1.5">Firmenname</label>
+              <label className="block text-xs font-medium text-zinc-400 mb-1.5">Company Name</label>
               <div className="relative">
                 <Building2 className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
                 <input
@@ -111,7 +111,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
                   required
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="z. B. Quantum Semiconductors AG"
+                  placeholder="e.g. Quantum Semiconductors Inc."
                   className="w-full pl-9 pr-3 py-2 bg-[#0b0b0d] border border-zinc-700 rounded-lg text-sm text-zinc-100 focus:outline-none focus:border-zinc-400"
                 />
               </div>
@@ -119,7 +119,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
           )}
 
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Passwort</label>
+            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Password</label>
             <div className="relative">
               <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
               <input
@@ -138,7 +138,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
             disabled={loading}
             className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white disabled:opacity-50 text-zinc-950 font-semibold text-sm transition cursor-pointer"
           >
-            {loading ? "Lädt..." : mode === "login" ? "Einloggen" : "Neuen Konzern starten ($75.000)"}
+            {loading ? "Loading..." : mode === "login" ? "Sign In" : "Start New Company ($75,000)"}
           </button>
         </form>
       </div>

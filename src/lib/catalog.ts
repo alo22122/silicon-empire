@@ -18,7 +18,7 @@ export interface UpgradeDef {
   maxLevel: number;
   baseCost: number;
   effectType: "speed" | "output" | "efficiency" | "retail_rate" | "retail_price_tol" | "retail_quality_margin";
-  effectPerLevel: number; // e.g. 0.12 = +12% per level
+  effectPerLevel: number;
 }
 
 export interface BuildingDef {
@@ -31,126 +31,149 @@ export interface BuildingDef {
   upgrades: UpgradeDef[];
 }
 
-export const NPC_WHOLESALE_MULTIPLIER = 1.75; // +75% teurer als Basispreis
+export const NPC_WHOLESALE_MULTIPLIER = 1.75; // +75% markup over base price
 
 export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
   power_plant: {
     type: "power_plant",
-    name: "Kraftwerk",
-    tier: "Tier 1 · Energie",
+    name: "Power Plant",
+    tier: "Tier 1 · Energy",
     buildCost: 12000,
     buildMaterials: [{ itemSlug: "copper_ore", qty: 10 }, { itemSlug: "quartz_sand", qty: 10 }],
-    description: "Erzeugt günstigen Industriestrom für alle Fabriken.",
+    description: "Generates affordable industrial electricity for all factories.",
     upgrades: [
-      { id: "turbine_boost", name: "Hochdruck-Turbinen", description: "+15% Produktionsgeschwindigkeit pro Stufe", maxLevel: 3, baseCost: 8000, effectType: "speed", effectPerLevel: 0.15 },
-      { id: "grid_storage", name: "Industrie-Pufferspeicher", description: "+12% Strom-Output pro Stufe", maxLevel: 3, baseCost: 10000, effectType: "output", effectPerLevel: 0.12 },
-      { id: "smart_dispatch", name: "Lastmanagement-KI", description: "+10% Skalierungseffizienz pro Stufe", maxLevel: 3, baseCost: 9000, effectType: "efficiency", effectPerLevel: 0.10 },
+      { id: "turbine_boost", name: "High-Pressure Turbines", description: "+15% production speed per level", maxLevel: 3, baseCost: 8000, effectType: "speed", effectPerLevel: 0.15 },
+      { id: "grid_storage", name: "Grid Buffer Storage", description: "+12% power output per level", maxLevel: 3, baseCost: 10000, effectType: "output", effectPerLevel: 0.12 },
+      { id: "smart_dispatch", name: "AI Load Balancing", description: "+10% scaling efficiency per level", maxLevel: 3, baseCost: 9000, effectType: "efficiency", effectPerLevel: 0.10 },
     ],
   },
   mine: {
     type: "mine",
-    name: "Rohstoff-Mine",
-    tier: "Tier 1 · Rohstoffe",
+    name: "Resource Mine",
+    tier: "Tier 1 · Raw Materials",
     buildCost: 14000,
     buildMaterials: [{ itemSlug: "power", qty: 20 }, { itemSlug: "copper_ore", qty: 5 }],
-    description: "Fördert Quarzsand, Kupfererz, Lithium und Seltene Erden.",
+    description: "Extracts Quartz Sand, Copper Ore, Lithium, and Rare Earths.",
     upgrades: [
-      { id: "deep_drill", name: "Tiefenbohrer", description: "+14% Fördergeschwindigkeit pro Stufe", maxLevel: 3, baseCost: 9500, effectType: "speed", effectPerLevel: 0.14 },
-      { id: "ore_sorter", name: "Laser-Erzsortierung", description: "+10% Fördermenge pro Stufe", maxLevel: 3, baseCost: 11000, effectType: "output", effectPerLevel: 0.10 },
-      { id: "solar_microgrid", name: "Solar-Mikronetz", description: "-10% Input-/Strombedarf pro Stufe", maxLevel: 3, baseCost: 8500, effectType: "efficiency", effectPerLevel: 0.10 },
+      { id: "deep_drill", name: "Deep Core Drill", description: "+14% extraction speed per level", maxLevel: 3, baseCost: 9500, effectType: "speed", effectPerLevel: 0.14 },
+      { id: "ore_sorter", name: "Laser Ore Sorter", description: "+10% ore output per level", maxLevel: 3, baseCost: 11000, effectType: "output", effectPerLevel: 0.10 },
+      { id: "solar_microgrid", name: "Solar Microgrid", description: "-10% input/power usage per level", maxLevel: 3, baseCost: 8500, effectType: "efficiency", effectPerLevel: 0.10 },
     ],
   },
   oil_rig: {
     type: "oil_rig",
-    name: "Ölbohrturm",
-    tier: "Tier 1 · Rohstoffe",
+    name: "Oil Rig",
+    tier: "Tier 1 · Raw Materials",
     buildCost: 15000,
     buildMaterials: [{ itemSlug: "power", qty: 25 }, { itemSlug: "copper_ore", qty: 10 }],
-    description: "Fördert Rohöl als Basis für Kunststoffe und Gehäuse.",
+    description: "Extracts Crude Oil as the base for plastics and casings.",
     upgrades: [
-      { id: "rotary_pump", name: "Hochleistungs-Pumpe", description: "+15% Fördergeschwindigkeit pro Stufe", maxLevel: 3, baseCost: 10000, effectType: "speed", effectPerLevel: 0.15 },
-      { id: "pressure_inj", name: "Druck-Injektion", description: "+12% Öl-Output pro Stufe", maxLevel: 3, baseCost: 12000, effectType: "output", effectPerLevel: 0.12 },
-      { id: "vapor_recovery", name: "Gas-Rückgewinnung", description: "-10% Betriebskosten/Input pro Stufe", maxLevel: 3, baseCost: 9000, effectType: "efficiency", effectPerLevel: 0.10 },
+      { id: "rotary_pump", name: "High-Flow Pump", description: "+15% extraction speed per level", maxLevel: 3, baseCost: 10000, effectType: "speed", effectPerLevel: 0.15 },
+      { id: "pressure_inj", name: "Pressure Injection", description: "+12% oil output per level", maxLevel: 3, baseCost: 12000, effectType: "output", effectPerLevel: 0.12 },
+      { id: "vapor_recovery", name: "Vapor Recovery", description: "-10% operating inputs per level", maxLevel: 3, baseCost: 9000, effectType: "efficiency", effectPerLevel: 0.10 },
     ],
   },
   refinery: {
     type: "refinery",
-    name: "Raffinerie",
-    tier: "Tier 2 · Veredelung",
+    name: "Refinery",
+    tier: "Tier 2 · Refining",
     buildCost: 22000,
     buildMaterials: [{ itemSlug: "quartz_sand", qty: 20 }, { itemSlug: "copper_ore", qty: 15 }, { itemSlug: "power", qty: 30 }],
-    description: "Veredelt Quarzsand zu Reinem Silizium und Kupfererz zu Kupferdraht.",
+    description: "Refines Quartz Sand into Pure Silicon and Copper Ore into Copper Wire.",
     upgrades: [
-      { id: "czochralski", name: "Czochralski-Ziehverfahren", description: "+14% Veredelungs-Tempo pro Stufe", maxLevel: 3, baseCost: 14000, effectType: "speed", effectPerLevel: 0.14 },
-      { id: "acid_leach", name: "Ultrapure-Reinigung", description: "+10% Ausbeute pro Stufe", maxLevel: 3, baseCost: 16000, effectType: "output", effectPerLevel: 0.10 },
-      { id: "heat_recovery", name: "Abwärme-Rekuperation", description: "-12% Rohstoffbedarf pro Stufe", maxLevel: 3, baseCost: 13000, effectType: "efficiency", effectPerLevel: 0.12 },
+      { id: "czochralski", name: "Czochralski Puller", description: "+14% refining speed per level", maxLevel: 3, baseCost: 14000, effectType: "speed", effectPerLevel: 0.14 },
+      { id: "acid_leach", name: "Ultrapure Purification", description: "+10% yield per level", maxLevel: 3, baseCost: 16000, effectType: "output", effectPerLevel: 0.10 },
+      { id: "heat_recovery", name: "Waste Heat Recovery", description: "-12% raw material usage per level", maxLevel: 3, baseCost: 13000, effectType: "efficiency", effectPerLevel: 0.12 },
     ],
   },
   chemical_plant: {
     type: "chemical_plant",
-    name: "Chemiewerk",
-    tier: "Tier 2 · Veredelung",
+    name: "Chemical Plant",
+    tier: "Tier 2 · Refining",
     buildCost: 24000,
     buildMaterials: [{ itemSlug: "crude_oil", qty: 20 }, { itemSlug: "copper_wire", qty: 10 }, { itemSlug: "power", qty: 30 }],
-    description: "Produziert Kunststoffe und hochreine Lithium-Zellen.",
+    description: "Produces Plastics and high-purity Lithium Cells.",
     upgrades: [
-      { id: "catalytic_cracker", name: "Katalytischer Cracker", description: "+14% Reaktions-Tempo pro Stufe", maxLevel: 3, baseCost: 15000, effectType: "speed", effectPerLevel: 0.14 },
-      { id: "electrolyte_mix", name: "Präzisions-Elektrolyt", description: "+10% Output-Menge pro Stufe", maxLevel: 3, baseCost: 17000, effectType: "output", effectPerLevel: 0.10 },
-      { id: "closed_loop", name: "Closed-Loop-Lösungsmittel", description: "-12% Input-Verbrauch pro Stufe", maxLevel: 3, baseCost: 14500, effectType: "efficiency", effectPerLevel: 0.12 },
+      { id: "catalytic_cracker", name: "Catalytic Cracker", description: "+14% reaction speed per level", maxLevel: 3, baseCost: 15000, effectType: "speed", effectPerLevel: 0.14 },
+      { id: "electrolyte_mix", name: "Precision Electrolyte", description: "+10% output quantity per level", maxLevel: 3, baseCost: 17000, effectType: "output", effectPerLevel: 0.10 },
+      { id: "closed_loop", name: "Closed-Loop Solvents", description: "-12% input usage per level", maxLevel: 3, baseCost: 14500, effectType: "efficiency", effectPerLevel: 0.12 },
     ],
   },
   chip_fab: {
     type: "chip_fab",
-    name: "Chip-Fabrik",
-    tier: "Tier 3 · Bauteile",
+    name: "Chip Fab",
+    tier: "Tier 3 · Components",
     buildCost: 42000,
     buildMaterials: [{ itemSlug: "pure_silicon", qty: 15 }, { itemSlug: "copper_wire", qty: 15 }, { itemSlug: "plastics", qty: 10 }, { itemSlug: "power", qty: 40 }],
-    description: "Reinraum-Fertigung für Mikrochips (CPU) und Mainboards.",
+    description: "Cleanroom fabrication for Microchips (CPU) and Mainboards.",
     upgrades: [
-      { id: "euv_litho", name: "EUV-Lithografie", description: "+16% Fertigungs-Tempo pro Stufe", maxLevel: 3, baseCost: 25000, effectType: "speed", effectPerLevel: 0.16 },
-      { id: "iso1_cleanroom", name: "ISO-1 Reinraum", description: "+10% Wafer-Ausbeute pro Stufe", maxLevel: 3, baseCost: 28000, effectType: "output", effectPerLevel: 0.10 },
-      { id: "wafer_recycle", name: "Silizium-Wafer-Recycling", description: "-10% Materialverbrauch pro Stufe", maxLevel: 3, baseCost: 22000, effectType: "efficiency", effectPerLevel: 0.10 },
+      { id: "euv_litho", name: "EUV Lithography", description: "+16% fab speed per level", maxLevel: 3, baseCost: 25000, effectType: "speed", effectPerLevel: 0.16 },
+      { id: "iso1_cleanroom", name: "ISO-1 Cleanroom", description: "+10% wafer yield per level", maxLevel: 3, baseCost: 28000, effectType: "output", effectPerLevel: 0.10 },
+      { id: "wafer_recycle", name: "Silicon Wafer Recycling", description: "-10% silicon usage per level", maxLevel: 3, baseCost: 22000, effectType: "efficiency", effectPerLevel: 0.10 },
     ],
   },
   component_plant: {
     type: "component_plant",
-    name: "Komponentenwerk",
-    tier: "Tier 3 · Bauteile",
+    name: "Component Plant",
+    tier: "Tier 3 · Components",
     buildCost: 34000,
     buildMaterials: [{ itemSlug: "plastics", qty: 15 }, { itemSlug: "copper_wire", qty: 15 }, { itemSlug: "power", qty: 35 }],
-    description: "Fertigt OLED-Displays, Hochleistungs-Akkus und Gehäuse.",
+    description: "Manufactures OLED Displays, Batteries, and Precision Casings.",
     upgrades: [
-      { id: "smt_robotics", name: "SMT-Bestückungsroboter", description: "+15% Taktzeit pro Stufe", maxLevel: 3, baseCost: 20000, effectType: "speed", effectPerLevel: 0.15 },
-      { id: "laser_cut", name: "CNC-Laserfertigung", description: "+10% Stückzahl pro Stufe", maxLevel: 3, baseCost: 22000, effectType: "output", effectPerLevel: 0.10 },
-      { id: "zero_defect", name: "KI-Qualitätsprüfung", description: "-10% Ausschuss/Inputs pro Stufe", maxLevel: 3, baseCost: 19000, effectType: "efficiency", effectPerLevel: 0.10 },
+      { id: "smt_robotics", name: "SMT Robotics", description: "+15% line speed per level", maxLevel: 3, baseCost: 20000, effectType: "speed", effectPerLevel: 0.15 },
+      { id: "laser_cut", name: "CNC Laser Cutting", description: "+10% unit output per level", maxLevel: 3, baseCost: 22000, effectType: "output", effectPerLevel: 0.10 },
+      { id: "zero_defect", name: "AI Quality Inspection", description: "-10% defect/inputs per level", maxLevel: 3, baseCost: 19000, effectType: "efficiency", effectPerLevel: 0.10 },
     ],
   },
   assembly: {
     type: "assembly",
-    name: "Montagehalle",
-    tier: "Tier 4 · Endprodukte",
+    name: "Assembly Plant",
+    tier: "Tier 4 · End Products",
     buildCost: 52000,
     buildMaterials: [{ itemSlug: "microchip", qty: 5 }, { itemSlug: "casing", qty: 10 }, { itemSlug: "copper_wire", qty: 15 }, { itemSlug: "power", qty: 40 }],
-    description: "Endmontage von Smartphones, Laptops, KI-Servern und E-Auto-Steuergeräten.",
+    description: "Final assembly of Smartphones, Laptops, AI Servers, and EV ECUs.",
     upgrades: [
-      { id: "kuka_line", name: "Vollautomatisierte Taktstraße", description: "+15% Montage-Tempo pro Stufe", maxLevel: 3, baseCost: 30000, effectType: "speed", effectPerLevel: 0.15 },
-      { id: "modular_jigs", name: "Modulare Prüfstände", description: "+10% Endprodukt-Output pro Stufe", maxLevel: 3, baseCost: 32000, effectType: "output", effectPerLevel: 0.10 },
-      { id: "lean_logistics", name: "Just-in-Time-Logistik", description: "-10% Bauteil-Verbrauch pro Stufe", maxLevel: 3, baseCost: 26000, effectType: "efficiency", effectPerLevel: 0.10 },
+      { id: "kuka_line", name: "Automated Line 4.0", description: "+15% assembly speed per level", maxLevel: 3, baseCost: 30000, effectType: "speed", effectPerLevel: 0.15 },
+      { id: "modular_jigs", name: "Modular Test Benches", description: "+10% end product output per level", maxLevel: 3, baseCost: 32000, effectType: "output", effectPerLevel: 0.10 },
+      { id: "lean_logistics", name: "Just-in-Time Logistics", description: "-10% component usage per level", maxLevel: 3, baseCost: 26000, effectType: "efficiency", effectPerLevel: 0.10 },
     ],
   },
   retail_store: {
     type: "retail_store",
-    name: "Tech-Store",
-    tier: "Einzelhandel · B2C",
+    name: "Tech Store",
+    tier: "Retail · B2C",
     buildCost: 28000,
     buildMaterials: [{ itemSlug: "display", qty: 5 }, { itemSlug: "plastics", qty: 15 }, { itemSlug: "power", qty: 25 }],
-    description: "Verkauft deine Endprodukte direkt an virtuelle Konsumenten.",
+    description: "Sells your finished consumer products directly to virtual customers.",
     upgrades: [
-      { id: "storefront_mkt", name: "Schaufenster-Marketing", description: "+20% Verkaufsrate pro Stufe", maxLevel: 3, baseCost: 15000, effectType: "retail_rate", effectPerLevel: 0.20 },
-      { id: "online_shop", name: "Online-Shop-Integration", description: "+12% Preis-Toleranz der Kunden pro Stufe", maxLevel: 3, baseCost: 18000, effectType: "retail_price_tol", effectPerLevel: 0.12 },
-      { id: "vip_lounge", name: "VIP-Kundenservice", description: "+10% Bonus-Umsatz auf Q3+ Produkte pro Stufe", maxLevel: 3, baseCost: 20000, effectType: "retail_quality_margin", effectPerLevel: 0.10 },
+      { id: "storefront_mkt", name: "Storefront Marketing", description: "+20% sales rate per level", maxLevel: 3, baseCost: 15000, effectType: "retail_rate", effectPerLevel: 0.20 },
+      { id: "online_shop", name: "Online Store Integration", description: "+12% customer price tolerance per level", maxLevel: 3, baseCost: 18000, effectType: "retail_price_tol", effectPerLevel: 0.12 },
+      { id: "vip_lounge", name: "VIP Customer Service", description: "+10% bonus margin on Q3+ goods per level", maxLevel: 3, baseCost: 20000, effectType: "retail_quality_margin", effectPerLevel: 0.10 },
     ],
   },
+};
+
+export interface TechNodeMeta {
+  reqSlug: string | null;
+  unlockCost: number;
+  unlockDurationSec: number;
+}
+
+export const TECH_TREE_META: Record<string, TechNodeMeta> = {
+  pure_silicon: { reqSlug: "quartz_sand", unlockCost: 6000, unlockDurationSec: 120 },
+  copper_wire: { reqSlug: "copper_ore", unlockCost: 5000, unlockDurationSec: 120 },
+  plastics: { reqSlug: "crude_oil", unlockCost: 6000, unlockDurationSec: 120 },
+  lithium_cells: { reqSlug: "plastics", unlockCost: 8500, unlockDurationSec: 180 },
+  microchip: { reqSlug: "pure_silicon", unlockCost: 15000, unlockDurationSec: 300 },
+  display: { reqSlug: "pure_silicon", unlockCost: 14000, unlockDurationSec: 300 },
+  battery: { reqSlug: "lithium_cells", unlockCost: 14000, unlockDurationSec: 300 },
+  mainboard: { reqSlug: "microchip", unlockCost: 22000, unlockDurationSec: 420 },
+  casing: { reqSlug: "plastics", unlockCost: 11000, unlockDurationSec: 240 },
+  budget_phone: { reqSlug: "microchip", unlockCost: 30000, unlockDurationSec: 600 },
+  flagship_phone: { reqSlug: "mainboard", unlockCost: 45000, unlockDurationSec: 780 },
+  gaming_laptop: { reqSlug: "mainboard", unlockCost: 50000, unlockDurationSec: 840 },
+  ai_server: { reqSlug: "mainboard", unlockCost: 65000, unlockDurationSec: 900 },
+  ev_ecu: { reqSlug: "mainboard", unlockCost: 42000, unlockDurationSec: 720 },
 };
 
 export interface DailyEventDef {
@@ -159,48 +182,48 @@ export interface DailyEventDef {
   description: string;
   badgeColor: "emerald" | "amber" | "sky" | "rose";
   effects: {
-    retailDemandMultiplier?: number; // e.g. 2.0 = 2x faster sales
-    retailPriceExpectation?: number; // e.g. 0.85 = customers expect 15% discount
-    powerUsageMultiplier?: number; // e.g. 1.2 = +20% power usage on assembly
-    mineSpeedMultiplier?: number; // e.g. 0.7 = -30% mine speed
-    chipSpeedMultiplier?: number; // e.g. 1.25 = +25% chip fab speed
-    aiServerDemandBonus?: number; // e.g. 1.5 = +50% demand for AI servers
+    retailDemandMultiplier?: number;
+    retailPriceExpectation?: number;
+    powerUsageMultiplier?: number;
+    mineSpeedMultiplier?: number;
+    chipSpeedMultiplier?: number;
+    aiServerDemandBonus?: number;
   };
 }
 
 export const DAILY_EVENTS: DailyEventDef[] = [
   {
     slug: "ai_hype",
-    title: "Neuer KI-Hype",
-    description: "Nachfrage nach KI-Servern in Stores & NPC-Verträgen +50 %, Stromverbrauch in der Montage +20 %.",
+    title: "AI Boom",
+    description: "AI Server demand in Tech Stores & NPC Contracts +50%, Assembly power usage +20%.",
     badgeColor: "sky",
     effects: { aiServerDemandBonus: 1.5, powerUsageMultiplier: 1.2 },
   },
   {
     slug: "lithium_shortage",
-    title: "Lieferketten-Engpass bei Lithium",
-    description: "Minen fördern -30 % langsamer. Perfekte Zeit für hohe Akku- und Rohstoffpreise an der Börse.",
+    title: "Lithium Supply Crunch",
+    description: "Mines operate -30% slower. Battery & raw material prices surge on the exchange.",
     badgeColor: "amber",
     effects: { mineSpeedMultiplier: 0.7 },
   },
   {
     slug: "black_friday",
-    title: "Black Friday Woche",
-    description: "Kunden in eigenen Tech-Stores kaufen doppelt so schnell, erwarten aber ~15 % Preisnachlass.",
+    title: "Black Friday Week",
+    description: "Customers in your Tech Stores buy 2x faster, but expect a ~15% discount.",
     badgeColor: "emerald",
     effects: { retailDemandMultiplier: 2.0, retailPriceExpectation: 0.85 },
   },
   {
     slug: "silicon_breakthrough",
-    title: "Lithografie-Durchbruch",
-    description: "Chip-Fabriken arbeiten +25 % schneller. Hohe Bauteil-Verfügbarkeit am Markt.",
+    title: "Lithography Breakthrough",
+    description: "Chip Fabs run +25% faster. High component supply on the market.",
     badgeColor: "sky",
     effects: { chipSpeedMultiplier: 1.25 },
   },
   {
     slug: "green_energy_boom",
-    title: "Ökostrom-Subvention",
-    description: "Kraftwerke und E-Auto-Steuergeräte sind stark gefragt; Store-Verkäufe +25 % schneller.",
+    title: "Clean Energy Subsidies",
+    description: "Power plants & EV Control Units are in high demand; Tech Store sales +25% faster.",
     badgeColor: "emerald",
     effects: { retailDemandMultiplier: 1.25 },
   },

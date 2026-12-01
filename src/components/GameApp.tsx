@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FullGameState } from "@/types/game";
 import { AuthScreen } from "./AuthScreen";
+import { LobbyTab } from "./LobbyTab";
 import { CampusTab } from "./CampusTab";
 import { RetailTab, ResearchTab } from "./RetailAndResearchTab";
 import { MarketTab, ContractsTab } from "./MarketAndContractsTab";
 import { InventoryTab, FinanceAndBotsTab } from "./InventoryAndBotsTab";
 import {
   Cpu,
+  LayoutDashboard,
   Factory,
   Package,
   Store,
@@ -20,12 +22,12 @@ import {
   TrendingUp,
 } from "lucide-react";
 
-type TabId = "campus" | "inventory" | "retail" | "market" | "contracts" | "research" | "finance";
+type TabId = "lobby" | "campus" | "research" | "inventory" | "retail" | "market" | "contracts" | "finance";
 
 export function GameApp() {
   const [state, setState] = useState<FullGameState | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [tab, setTab] = useState<TabId>("campus");
+  const [tab, setTab] = useState<TabId>("lobby");
   const [toast, setToast] = useState<{ msg: string; isError?: boolean } | null>(null);
   const [liveNow, setLiveNow] = useState<number>(Math.floor(Date.now() / 1000));
 
@@ -71,12 +73,13 @@ export function GameApp() {
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setState(null);
+    setTab("lobby");
   }
 
   if (!authChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0b0d] text-zinc-400 text-sm">
-        Lade Silicon Empire...
+        Loading Silicon Empire...
       </div>
     );
   }
@@ -89,13 +92,14 @@ export function GameApp() {
   const ev = state.gameState.activeEvent;
 
   const tabs: Array<{ id: TabId; label: string; icon: React.ReactNode; badge?: number }> = [
-    { id: "campus", label: "Firmengelände", icon: <Factory className="w-4 h-4" />, badge: readyJobsCount || undefined },
-    { id: "inventory", label: "Lager & Kette", icon: <Package className="w-4 h-4" /> },
-    { id: "retail", label: "Tech-Store", icon: <Store className="w-4 h-4" /> },
-    { id: "market", label: "B2B-Börse", icon: <ArrowLeftRight className="w-4 h-4" /> },
-    { id: "contracts", label: "NPC-Aufträge", icon: <FileCheck2 className="w-4 h-4" /> },
-    { id: "research", label: "Forschung", icon: <FlaskConical className="w-4 h-4" /> },
-    { id: "finance", label: "Finanzen & Markt", icon: <Bot className="w-4 h-4" /> },
+    { id: "lobby", label: "HQ Lobby", icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: "campus", label: "Campus", icon: <Factory className="w-4 h-4" />, badge: readyJobsCount || undefined },
+    { id: "research", label: "Research Tree", icon: <FlaskConical className="w-4 h-4" /> },
+    { id: "inventory", label: "Warehouse", icon: <Package className="w-4 h-4" /> },
+    { id: "retail", label: "Tech Store", icon: <Store className="w-4 h-4" /> },
+    { id: "market", label: "B2B Exchange", icon: <ArrowLeftRight className="w-4 h-4" /> },
+    { id: "contracts", label: "NPC Contracts", icon: <FileCheck2 className="w-4 h-4" /> },
+    { id: "finance", label: "Finance & Market", icon: <Bot className="w-4 h-4" /> },
   ];
 
   return (
@@ -112,7 +116,7 @@ export function GameApp() {
                 <span className="text-[11px] font-mono text-zinc-400">@{state.user.username}</span>
               </div>
               <div className="text-base font-mono font-semibold text-emerald-400 tabular-nums">
-                ${state.user.cash.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ${state.user.cash.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
             </div>
           </div>
@@ -121,14 +125,14 @@ export function GameApp() {
             onClick={logout}
             className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer"
           >
-            <LogOut className="w-3.5 h-3.5" /> Abmelden
+            <LogOut className="w-3.5 h-3.5" /> Sign Out
           </button>
         </div>
 
         <div className="bg-[#0b0b0d] border-t border-zinc-800/80">
           <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center gap-2 text-xs">
             <TrendingUp className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="font-semibold text-zinc-200">Tages-Event: {ev.title}</span>
+            <span className="font-semibold text-zinc-200">Daily Event: {ev.title}</span>
             <span className="text-zinc-400">— {ev.description}</span>
           </div>
         </div>
@@ -157,12 +161,13 @@ export function GameApp() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+        {tab === "lobby" && <LobbyTab state={state} liveNow={liveNow} onNavigate={setTab} />}
         {tab === "campus" && <CampusTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
+        {tab === "research" && <ResearchTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "inventory" && <InventoryTab state={state} />}
         {tab === "retail" && <RetailTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "market" && <MarketTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "contracts" && <ContractsTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
-        {tab === "research" && <ResearchTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "finance" && <FinanceAndBotsTab state={state} />}
       </main>
 

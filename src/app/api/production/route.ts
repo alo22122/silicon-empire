@@ -30,20 +30,26 @@ export async function POST(req: Request) {
       if (activeJob) return NextResponse.json({ error: "Dieses Gebäude produziert bereits." }, { status: 400 });
 
       const item = db.prepare("SELECT * FROM items WHERE id = ?").get(itemId) as
-        | { id: number; slug: string; name: string; building_type: string; production_time_sec: number }
+        | { id: number; slug: string; name: string; category: string; building_type: string; production_time_sec: number }
         | undefined;
       if (!item || item.building_type !== building.building_type) {
-        return NextResponse.json({ error: "Dieses Item kann hier nicht produziert werden." }, { status: 400 });
+        return NextResponse.json({ error: "This item cannot be produced in this facility." }, { status: 400 });
       }
 
-      // Check research quality unlock
+      // Check tech tree & quality unlock
       const resRow = db
         .prepare("SELECT unlocked_quality FROM research_progress WHERE user_id = ? AND item_id = ?")
         .get(userId, itemId) as { unlocked_quality: number } | undefined;
+      if (item.category !== "raw" && (!resRow || resRow.unlocked_quality < 1)) {
+        return NextResponse.json(
+          { error: `Unlock ${item.name} in the Research Tree first!` },
+          { status: 400 }
+        );
+      }
       const unlockedQ = resRow ? resRow.unlocked_quality : 1;
       if (quality > unlockedQ) {
         return NextResponse.json(
-          { error: `${item.name} ist erst bis Q${unlockedQ} erforscht. Bitte zuerst Q${quality} erforschen!` },
+          { error: `${item.name} is only researched up to Q${unlockedQ}. Research Q${quality} first!` },
           { status: 400 }
         );
       }

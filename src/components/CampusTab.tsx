@@ -50,7 +50,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) notify(data.error || "Fehler", true);
+      if (!res.ok) notify(data.error || "Error", true);
       else {
         notify(successMsg);
         onRefresh();
@@ -60,10 +60,20 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
     }
   }
 
+  function isTechUnlocked(item: ItemDto): boolean {
+    if (item.category === "raw") return true;
+    const prog = state.researchProgress.find((r) => r.item_id === item.id);
+    return Boolean(prog && prog.unlocked_quality >= 1);
+  }
+
   function openProductionModal(b: BuildingDto) {
-    const producible = state.items.filter((it) => it.building_type === b.building_type);
+    const producible = state.items.filter((it) => it.building_type === b.building_type && isTechUnlocked(it));
+    if (producible.length === 0) {
+      notify("No researched recipes for this facility yet! Visit the Research Tree.", true);
+      return;
+    }
     setProdModalBuilding(b);
-    setSelectedItemId(producible[0]?.id || 0);
+    setSelectedItemId(producible[0].id);
     setSelectedQuality(1);
     setBatches(1);
   }
@@ -79,7 +89,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
   }
 
   function formatDuration(sec: number): string {
-    if (sec <= 0) return "Fertig!";
+    if (sec <= 0) return "Ready!";
     if (sec < 60) return `${sec}s`;
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -88,7 +98,6 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
     return `${h}h ${m % 60}m`;
   }
 
-  // Keep selectedBuilding synced with latest state
   const activeUpgradeBuilding = selectedBuilding
     ? state.buildings.find((b) => b.id === selectedBuilding.id) || null
     : null;
@@ -97,9 +106,9 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-zinc-100">Firmengelände & Produktion</h2>
+          <h2 className="text-lg font-semibold text-zinc-100">Campus & Production</h2>
           <p className="text-xs text-zinc-400">
-            {state.buildings.length} / {state.user.max_slots} Bauplätze belegt · Spezialisierungs-Bonus: +10 % Tempo pro weiterem Gebäude desselben Typs
+            {state.buildings.length} / {state.user.max_slots} plots used · Specialization Bonus: +10% speed per additional building of the same type
           </p>
         </div>
 
@@ -110,18 +119,17 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
               apiPost(
                 "/api/buildings",
                 { action: "expand_slot" },
-                `Bauplatz #${state.user.max_slots + 1} freigeschaltet!`
+                `Land Plot #${state.user.max_slots + 1} unlocked!`
               )
             }
             className="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 flex items-center gap-2 transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-emerald-400" />
-            Bauplatz #{state.user.max_slots + 1} kaufen (${nextSlotCost.toLocaleString("de-DE")})
+            Buy Plot #{state.user.max_slots + 1} (${nextSlotCost.toLocaleString("en-US")})
           </button>
         )}
       </div>
 
-      {/* Building Slots Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {slots.map((b, idx) => {
           if (!b) {
@@ -130,13 +138,13 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 key={idx}
                 className="rounded-xl border border-dashed border-zinc-800 bg-[#121215]/60 p-5 flex flex-col items-center justify-center min-h-[210px] text-center"
               >
-                <span className="text-xs font-mono text-zinc-500 mb-2">BAUPLATZ #{idx + 1}</span>
-                <p className="text-sm text-zinc-400 mb-4">Freies Baufeld</p>
+                <span className="text-xs font-mono text-zinc-500 mb-2">PLOT #{idx + 1}</span>
+                <p className="text-sm text-zinc-400 mb-4">Empty industrial lot</p>
                 <button
                   onClick={() => setBuildSlot(idx)}
-                  className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> Gebäude errichten
+                  <Plus className="w-4 h-4" /> Construct Building
                 </button>
               </div>
             );
@@ -161,7 +169,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                     <div className="flex items-center gap-2">
                       <h3 className="font-semibold text-zinc-100 text-sm">{b.name}</h3>
                       <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-300">
-                        Lvl {b.level}
+                        Lvl {b.level}/5
                       </span>
                     </div>
                     <p className="text-[11px] text-zinc-400">{def?.tier}</p>
@@ -169,21 +177,19 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
 
                   <button
                     onClick={() => setSelectedBuilding(b)}
-                    className="p-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 transition cursor-pointer"
-                    title="Upgrades & Module"
+                    className="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-[11px] font-medium flex items-center gap-1 transition cursor-pointer"
                   >
-                    <Wrench className="w-3.5 h-3.5" />
+                    <Wrench className="w-3 h-3" /> Upgrade
                   </button>
                 </div>
 
-                {/* Bonuses summary */}
                 <div className="flex flex-wrap gap-1.5 mb-4">
                   <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 text-[10px] font-mono tabular-nums">
-                    Tempo {(b.bonuses.totalSpeedMultiplier * 100).toFixed(0)}%
+                    Speed {(b.bonuses.totalSpeedMultiplier * 100).toFixed(0)}%
                   </span>
                   {b.bonuses.sameTypeCount > 1 && (
                     <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 text-[10px] font-mono">
-                      +{Math.round(b.bonuses.specializationSpeedBonus * 100)}% Spez. ({b.bonuses.sameTypeCount}x)
+                      +{Math.round(b.bonuses.specializationSpeedBonus * 100)}% Spec. ({b.bonuses.sameTypeCount}x)
                     </span>
                   )}
                   {b.bonuses.outputMultiplier > 1 && (
@@ -194,13 +200,12 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 </div>
               </div>
 
-              {/* Action / Job Status */}
               {b.building_type === "retail_store" ? (
                 <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs">
                   <span className="text-zinc-400">
-                    {retailCount > 0 ? `${retailCount} Produktlinie(n) aktiv` : "Regale leer"}
+                    {retailCount > 0 ? `${retailCount} active product line(s)` : "Shelves empty"}
                   </span>
-                  <span className="text-emerald-400 font-medium">Im Tab „Tech-Store“ verwalten</span>
+                  <span className="text-emerald-400 font-medium">Manage in Tech Store tab</span>
                 </div>
               ) : job ? (
                 <div className="pt-3 border-t border-zinc-800/80 space-y-2.5">
@@ -226,12 +231,12 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                         apiPost(
                           "/api/production",
                           { action: "claim", jobId: job.id },
-                          `${job.quantity}× ${job.item_name} (Q${job.quality}) ins Lager übernommen!`
+                          `Claimed ${job.quantity}× ${job.item_name} (Q${job.quality})!`
                         )
                       }
                       className="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
                     >
-                      <CheckCircle2 className="w-4 h-4" /> Abholen
+                      <CheckCircle2 className="w-4 h-4" /> Claim Output
                     </button>
                   )}
                 </div>
@@ -239,9 +244,9 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 <div className="pt-3 border-t border-zinc-800/80">
                   <button
                     onClick={() => openProductionModal(b)}
-                    className="w-full py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="w-full py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
-                    <Play className="w-3.5 h-3.5" /> Produktion starten
+                    <Play className="w-3.5 h-3.5" /> Start Production
                   </button>
                 </div>
               )}
@@ -252,14 +257,14 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
 
       {/* Modal: Build New Building */}
       {buildSlot !== null && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="bg-[#141417] border border-zinc-700 rounded-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-zinc-100">
-                Neues Gebäude auf Bauplatz #{buildSlot + 1} errichten
+                Construct Building on Plot #{buildSlot + 1}
               </h3>
               <button onClick={() => setBuildSlot(null)} className="text-xs text-zinc-400 hover:text-zinc-200">
-                Schließen
+                Close
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -297,13 +302,13 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                         apiPost(
                           "/api/buildings",
                           { action: "build", buildingType: bt, slotIndex: buildSlot },
-                          `${def.name} errichtet!`
+                          `${def.name} constructed!`
                         );
                         setBuildSlot(null);
                       }}
-                      className="w-full py-2 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs font-medium transition cursor-pointer"
+                      className="w-full py-2 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs transition cursor-pointer"
                     >
-                      Bauen · ${def.buildCost.toLocaleString("de-DE")}
+                      Build · ${def.buildCost.toLocaleString("en-US")}
                     </button>
                   </div>
                 );
@@ -315,7 +320,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
 
       {/* Modal: Building Upgrades & Specialized Modules */}
       {activeUpgradeBuilding && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="bg-[#141417] border border-zinc-700 rounded-xl max-w-lg w-full p-6 space-y-5">
             <div className="flex items-center justify-between">
               <div>
@@ -328,18 +333,17 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 onClick={() => setSelectedBuilding(null)}
                 className="text-xs text-zinc-400 hover:text-zinc-200"
               >
-                Schließen
+                Close
               </button>
             </div>
 
-            {/* Level Upgrade */}
             <div className="p-4 rounded-lg bg-[#0b0b0d] border border-zinc-800 flex items-center justify-between">
               <div>
                 <div className="text-sm font-medium text-zinc-100 flex items-center gap-1.5">
                   <ArrowUpCircle className="w-4 h-4 text-zinc-300" />
-                  Gebäude-Ausbau (Level {activeUpgradeBuilding.level} → {Math.min(5, activeUpgradeBuilding.level + 1)})
+                  Level Upgrade (Lvl {activeUpgradeBuilding.level} → {Math.min(5, activeUpgradeBuilding.level + 1)})
                 </div>
-                <p className="text-xs text-zinc-400 mt-0.5">+15 % Tempo & +5 % Output pro Level</p>
+                <p className="text-xs text-zinc-400 mt-0.5">+15% speed & +5% output per level</p>
               </div>
               {activeUpgradeBuilding.level < 5 ? (
                 <button
@@ -348,25 +352,24 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                     apiPost(
                       "/api/buildings",
                       { action: "upgrade_level", buildingId: activeUpgradeBuilding.id },
-                      `${activeUpgradeBuilding.name} ausgebaut!`
+                      `${activeUpgradeBuilding.name} upgraded!`
                     )
                   }
-                  className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs font-medium cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs cursor-pointer"
                 >
                   $
                   {Math.round(
                     BUILDING_DEFS[activeUpgradeBuilding.building_type].buildCost * 0.75 * activeUpgradeBuilding.level
-                  ).toLocaleString("de-DE")}
+                  ).toLocaleString("en-US")}
                 </button>
               ) : (
                 <span className="text-xs font-mono text-emerald-400">MAX</span>
               )}
             </div>
 
-            {/* 3 Specialized Modules */}
             <div className="space-y-2.5">
               <div className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Spezialisierte Gebäude-Module
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Specialized Facility Modules
               </div>
               {BUILDING_DEFS[activeUpgradeBuilding.building_type].upgrades.map((upg) => {
                 const curLvl = activeUpgradeBuilding.upgrades[upg.id] || 0;
@@ -396,12 +399,12 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                               buildingId: activeUpgradeBuilding.id,
                               upgradeId: upg.id,
                             },
-                            `Modul ${upg.name} installiert!`
+                            `Module ${upg.name} installed!`
                           )
                         }
                         className="shrink-0 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-100 cursor-pointer"
                       >
-                        ${nextCost.toLocaleString("de-DE")}
+                        ${nextCost.toLocaleString("en-US")}
                       </button>
                     ) : (
                       <span className="text-xs font-mono text-emerald-400">MAX</span>
@@ -416,26 +419,26 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
 
       {/* Modal: Start Production */}
       {prodModalBuilding && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="bg-[#141417] border border-zinc-700 rounded-xl max-w-lg w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-zinc-100">
-                Produktion starten · {prodModalBuilding.name}
+                Start Production · {prodModalBuilding.name}
               </h3>
               <button
                 onClick={() => setProdModalBuilding(null)}
                 className="text-xs text-zinc-400 hover:text-zinc-200"
               >
-                Schließen
+                Close
               </button>
             </div>
 
             {(() => {
               const producible: ItemDto[] = state.items.filter(
-                (i) => i.building_type === prodModalBuilding.building_type
+                (i) => i.building_type === prodModalBuilding.building_type && isTechUnlocked(i)
               );
               const selectedItem = producible.find((i) => i.id === selectedItemId) || producible[0];
-              if (!selectedItem) return <p className="text-xs text-zinc-400">Keine Rezepte.</p>;
+              if (!selectedItem) return <p className="text-xs text-zinc-400">No unlocked recipes.</p>;
 
               const itemRecipes = state.recipes.filter((r) => r.output_item_id === selectedItem.id);
               const baseOut = itemRecipes.length > 0 ? itemRecipes[0].output_quantity : 20;
@@ -446,19 +449,16 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
               const unlockedQ = getUnlockedQ(selectedItem.id);
 
               const qTimeMult = QUALITY_TIME_MULTIPLIER[selectedQuality] || 1.0;
-              const baseTime =
-                state.gameState.speedMode === "fast"
-                  ? Math.max(6, Math.round((selectedItem.production_time_sec / 240) * qTimeMult))
-                  : Math.round(selectedItem.production_time_sec * qTimeMult);
+              const baseTime = Math.round(selectedItem.production_time_sec * qTimeMult);
               const estDuration = Math.max(
-                4,
+                60,
                 Math.round((baseTime * batches) / prodModalBuilding.bonuses.totalSpeedMultiplier)
               );
 
               return (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs text-zinc-400 mb-1.5">Produkt wählen</label>
+                    <label className="block text-xs text-zinc-400 mb-1.5">Select Product</label>
                     <select
                       value={selectedItem.id}
                       onChange={(e) => {
@@ -469,7 +469,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                     >
                       {producible.map((it) => (
                         <option key={it.id} value={it.id}>
-                          {it.name} (Basispreis ${it.base_npc_price})
+                          {it.name} (Base Price ${it.base_npc_price})
                         </option>
                       ))}
                     </select>
@@ -477,7 +477,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-zinc-400 mb-1.5">Qualitätsstufe (erforscht: Q{unlockedQ})</label>
+                      <label className="block text-xs text-zinc-400 mb-1.5">Quality Tier (unlocked: Q{unlockedQ})</label>
                       <div className="flex gap-1">
                         {[1, 2, 3, 4, 5].map((q) => {
                           const locked = q > unlockedQ;
@@ -503,7 +503,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                     </div>
 
                     <div>
-                      <label className="block text-xs text-zinc-400 mb-1.5">Chargen (1–10)</label>
+                      <label className="block text-xs text-zinc-400 mb-1.5">Batches (1–10)</label>
                       <input
                         type="number"
                         min={1}
@@ -515,22 +515,21 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                     </div>
                   </div>
 
-                  {/* Inputs check */}
                   <div className="p-3.5 rounded-lg bg-[#0b0b0d] border border-zinc-800 space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">Erwarteter Output:</span>
+                      <span className="text-zinc-400">Expected Output:</span>
                       <span className="font-mono text-emerald-400 font-semibold">
                         {totalOut}× {selectedItem.name} (Q{selectedQuality})
                       </span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">Dauer ({state.gameState.speedMode === "fast" ? "Schnelltest" : "Echtzeit"}):</span>
-                      <span className="font-mono text-zinc-300">{formatDuration(estDuration)}</span>
+                      <span className="text-zinc-400">Estimated Duration:</span>
+                      <span className="font-mono text-zinc-200">{formatDuration(estDuration)}</span>
                     </div>
 
                     {itemRecipes.length > 0 && (
                       <div className="pt-2 border-t border-zinc-800 space-y-1">
-                        <span className="text-[11px] text-zinc-400">Benötigte Ressourcen:</span>
+                        <span className="text-[11px] text-zinc-400">Required Inputs:</span>
                         {itemRecipes.map((r) => {
                           let qty = r.input_quantity * batches * prodModalBuilding.bonuses.inputEfficiencyMultiplier;
                           if (
@@ -571,13 +570,13 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                           quality: selectedQuality,
                           batches,
                         },
-                        `Produktion gestartet: ${totalOut}× ${selectedItem.name}`
+                        `Production started: ${totalOut}× ${selectedItem.name}`
                       );
                       setProdModalBuilding(null);
                     }}
-                    className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-sm font-medium cursor-pointer"
+                    className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-sm cursor-pointer"
                   >
-                    Produktion jetzt starten
+                    Start Production Now
                   </button>
                 </div>
               );

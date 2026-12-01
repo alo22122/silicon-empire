@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { QUALITY_PRICE_MULTIPLIER, RESEARCH_COSTS } from "@/lib/catalog";
+import { QUALITY_PRICE_MULTIPLIER, RESEARCH_COSTS, TECH_TREE_META, type ItemCategory } from "@/lib/catalog";
 import type { FullGameState } from "@/types/game";
-import { Store, FlaskConical, Coins, Clock, CheckCircle2 } from "lucide-react";
+import { Store, FlaskConical, Coins, Clock, CheckCircle2, Lock } from "lucide-react";
 
 interface Props {
   state: FullGameState;
@@ -31,7 +31,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) notify(data.error || "Fehler", true);
+      if (!res.ok) notify(data.error || "Error", true);
       else {
         notify(msg);
         onRefresh();
@@ -46,36 +46,35 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-zinc-100">Tech-Stores (Einzelhandel B2C)</h2>
+        <h2 className="text-lg font-semibold text-zinc-100">Tech Stores (B2C Retail)</h2>
         <p className="text-xs text-zinc-400">
-          Bestücke deine Stores mit Endprodukten. Je fairer der Preis und je höher die Qualität (Q1–Q5), desto schneller kaufen Konsumenten deine Regale leer.
+          Stock finished products on your store shelves. Lower prices and higher quality (Q1–Q5) sell faster to consumers.
         </p>
       </div>
 
       {retailBuildings.length === 0 ? (
         <div className="p-8 rounded-xl border border-dashed border-zinc-800 bg-[#141417] text-center">
           <Store className="w-8 h-8 text-zinc-500 mx-auto mb-2" />
-          <p className="text-sm text-zinc-300 font-medium">Noch kein Tech-Store gebaut</p>
+          <p className="text-sm text-zinc-300 font-medium">No Tech Store built yet</p>
           <p className="text-xs text-zinc-400 mt-1">
-            Errichte zuerst einen „Tech-Store“ auf einem freien Bauplatz im Firmengelände.
+            Construct a &ldquo;Tech Store&rdquo; on an empty plot in the Campus tab first.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Stock Form */}
           <div className="rounded-xl border border-zinc-800 bg-[#141417] p-5 space-y-4 h-fit">
             <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
-              <Store className="w-4 h-4 text-zinc-300" /> Regal bestücken
+              <Store className="w-4 h-4 text-zinc-300" /> Stock Store Shelf
             </h3>
 
             {endProductsInInv.length === 0 ? (
               <p className="text-xs text-zinc-400">
-                Keine Endprodukte im Lager. Produziere zuerst Smartphones, Laptops oder Server in einer Montagehalle (oder kaufe sie an der Börse).
+                No end products in warehouse. Assemble smartphones, laptops, or servers first (or buy them on the B2B Exchange).
               </p>
             ) : (
               <>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Tech-Store wählen</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Select Tech Store</label>
                   <select
                     value={selectedStoreId || retailBuildings[0].id}
                     onChange={(e) => setSelectedStoreId(Number(e.target.value))}
@@ -90,7 +89,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
                 </div>
 
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Endprodukt aus Lager</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Product from Warehouse</label>
                   <select
                     value={activeInv?.id || 0}
                     onChange={(e) => {
@@ -104,7 +103,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
                   >
                     {endProductsInInv.map((i) => (
                       <option key={i.id} value={i.id}>
-                        {i.name} (Q{i.quality}) · {i.quantity} verfügbar
+                        {i.name} (Q{i.quality}) · {i.quantity} available
                       </option>
                     ))}
                   </select>
@@ -112,7 +111,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Menge</label>
+                    <label className="block text-xs text-zinc-400 mb-1">Quantity</label>
                     <input
                       type="number"
                       min={1}
@@ -123,7 +122,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Verkaufspreis ($)</label>
+                    <label className="block text-xs text-zinc-400 mb-1">Retail Price ($)</label>
                     <input
                       type="number"
                       min={1}
@@ -136,7 +135,7 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
 
                 {activeInv && (
                   <p className="text-[11px] text-zinc-400">
-                    Empfohlener Marktpreis (Q{activeInv.quality}):{" "}
+                    Suggested Market Price (Q{activeInv.quality}):{" "}
                     <span className="font-mono text-zinc-200">
                       ${Math.round(activeInv.base_npc_price * (QUALITY_PRICE_MULTIPLIER[activeInv.quality] || 1))}
                     </span>
@@ -155,22 +154,21 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
                         quantity: Math.min(stockQty, activeInv.quantity),
                         sellPrice,
                       },
-                      `${stockQty}× ${activeInv.name} in den Tech-Store gelegt!`
+                      `Stocked ${stockQty}× ${activeInv.name} in Tech Store!`
                     )
                   }
-                  className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-sm font-medium cursor-pointer"
+                  className="w-full py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-sm cursor-pointer"
                 >
-                  Ins Regal legen
+                  Place on Shelf
                 </button>
               </>
             )}
           </div>
 
-          {/* Active Retail Shelves */}
           <div className="lg:col-span-2 space-y-3">
             {state.retailStock.length === 0 ? (
               <div className="p-8 rounded-xl border border-zinc-800 bg-[#141417] text-center text-xs text-zinc-400">
-                Aktuell liegen keine Produkte in deinen Tech-Stores.
+                No products currently stocked in your Tech Stores.
               </div>
             ) : (
               state.retailStock.map((rs) => (
@@ -187,27 +185,25 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
                       <span className="text-xs text-zinc-400">· {rs.building_name}</span>
                     </div>
                     <div className="flex flex-wrap gap-4 mt-2 text-xs text-zinc-300 font-mono tabular-nums">
-                      <span>Bestand: {rs.quantity} Stk</span>
-                      <span>Preis: ${rs.sell_price.toFixed(0)}</span>
-                      <span>Verkauft: {rs.sold_total} Stk</span>
+                      <span>Stock: {rs.quantity} units</span>
+                      <span>Price: ${rs.sell_price.toFixed(0)}</span>
+                      <span>Sold: {rs.sold_total} units</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <div className="text-[11px] text-zinc-400">Kasse</div>
+                      <div className="text-[11px] text-zinc-400">Register</div>
                       <div className="text-sm font-mono font-semibold text-emerald-400 tabular-nums">
-                        ${rs.pending_revenue.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        ${rs.pending_revenue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </div>
                     <button
                       disabled={busy || rs.pending_revenue <= 0}
-                      onClick={() =>
-                        apiPost({ action: "collect", stockId: rs.id }, "Umsatz aus Kasse verbucht!")
-                      }
+                      onClick={() => apiPost({ action: "collect", stockId: rs.id }, "Store revenue collected!")}
                       className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Coins className="w-3.5 h-3.5" /> Kassieren
+                      <Coins className="w-3.5 h-3.5" /> Collect
                     </button>
                   </div>
                 </div>
@@ -232,7 +228,7 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) notify(data.error || "Fehler", true);
+      if (!res.ok) notify(data.error || "Error", true);
       else {
         notify(msg);
         onRefresh();
@@ -243,13 +239,27 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
   }
 
   const activeJob = state.researchJobs[0];
+  const tiers: Array<{ cat: ItemCategory; title: string; subtitle: string }> = [
+    { cat: "raw", title: "Tier 1 · Base Resources", subtitle: "Unlocked from start" },
+    { cat: "intermediate", title: "Tier 2 · Refining & Chem", subtitle: "Requires Tier 1" },
+    { cat: "component", title: "Tier 3 · Components", subtitle: "Requires Tier 2" },
+    { cat: "end_product", title: "Tier 4 · End Products", subtitle: "Requires Tier 3" },
+  ];
+
+  function isItemUnlocked(slug: string, cat: ItemCategory): boolean {
+    if (cat === "raw") return true;
+    const it = state.items.find((x) => x.slug === slug);
+    if (!it) return false;
+    const prog = state.researchProgress.find((r) => r.item_id === it.id);
+    return Boolean(prog && prog.unlocked_quality >= 1);
+  }
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-zinc-100">Forschung & Qualität (Q1–Q5)</h2>
+        <h2 className="text-lg font-semibold text-zinc-100">Research & Technology Tree</h2>
         <p className="text-xs text-zinc-400">
-          Erforsche höhere Qualitätsstufen für einzelne Items. Höhere Qualität erzielt bis zu 2,5× höhere Preise im Tech-Store und erfüllt anspruchsvolle NPC-Aufträge.
+          Unlock technologies tier-by-tier from left to right, then upgrade item Quality (Q1 → Q5) for higher retail value.
         </p>
       </div>
 
@@ -259,13 +269,13 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
             <FlaskConical className="w-5 h-5 text-zinc-300" />
             <div>
               <div className="text-sm font-semibold text-zinc-100">
-                Aktive Forschung: {activeJob.item_name} → Q{activeJob.target_quality}
+                Active Research: {activeJob.target_quality === 1 ? `Unlock ${activeJob.item_name}` : `${activeJob.item_name} → Q${activeJob.target_quality}`}
               </div>
               <div className="text-xs text-zinc-300 font-mono flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
                 {activeJob.end_time <= liveNow
-                  ? "Abgeschlossen!"
-                  : `Noch ${activeJob.end_time - liveNow} Sekunden`}
+                  ? "Completed!"
+                  : `${activeJob.end_time - liveNow}s remaining`}
               </div>
             </div>
           </div>
@@ -273,61 +283,93 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
             <button
               disabled={busy}
               onClick={() =>
-                apiPost({ action: "claim", jobId: activeJob.id }, `${activeJob.item_name} Q${activeJob.target_quality} freigeschaltet!`)
+                apiPost({ action: "claim", jobId: activeJob.id }, `Research completed for ${activeJob.item_name}!`)
               }
               className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
             >
-              <CheckCircle2 className="w-4 h-4" /> Patent anmelden
+              <CheckCircle2 className="w-4 h-4" /> Complete Research
             </button>
           )}
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {state.items
-          .filter((i) => i.category !== "raw")
-          .map((item) => {
-            const unlocked = state.researchProgress.find((r) => r.item_id === item.id)?.unlocked_quality || 1;
-            const nextQ = unlocked + 1;
-            const cfg = RESEARCH_COSTS[nextQ];
-
-            return (
-              <div
-                key={item.id}
-                className="p-4 rounded-xl border border-zinc-800 bg-[#141417] flex items-center justify-between gap-3"
-              >
-                <div>
-                  <div className="text-sm font-semibold text-zinc-100">{item.name}</div>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    {[1, 2, 3, 4, 5].map((q) => (
-                      <span
-                        key={q}
-                        className={`px-1.5 py-0.5 text-[10px] font-mono rounded ${
-                          q <= unlocked ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-800 text-zinc-500"
-                        }`}
-                      >
-                        Q{q}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {unlocked < 5 && cfg ? (
-                  <button
-                    disabled={busy || Boolean(activeJob)}
-                    onClick={() =>
-                      apiPost({ action: "start", itemId: item.id }, `Forschung für ${item.name} Q${nextQ} gestartet!`)
-                    }
-                    className="shrink-0 px-3 py-2 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs font-medium cursor-pointer"
-                  >
-                    Q{nextQ} · ${cfg.cost.toLocaleString("de-DE")}
-                  </button>
-                ) : (
-                  <span className="text-xs font-mono text-emerald-400">MAX Q5</span>
-                )}
+      {/* 4-Column Visual Tech Tree */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        {tiers.map((t) => {
+          const tierItems = state.items.filter((i) => i.category === t.cat);
+          return (
+            <div key={t.cat} className="rounded-xl border border-zinc-800 bg-[#141417] p-4 space-y-3">
+              <div>
+                <div className="text-sm font-semibold text-zinc-100">{t.title}</div>
+                <div className="text-[11px] text-zinc-400">{t.subtitle}</div>
               </div>
-            );
-          })}
+
+              <div className="space-y-2.5">
+                {tierItems.map((item) => {
+                  const unlocked = isItemUnlocked(item.slug, item.category);
+                  const meta = TECH_TREE_META[item.slug];
+                  const reqItem = meta?.reqSlug ? state.items.find((x) => x.slug === meta.reqSlug) : null;
+                  const reqMet = !reqItem || isItemUnlocked(reqItem.slug, reqItem.category);
+                  const unlockedQ = state.researchProgress.find((r) => r.item_id === item.id)?.unlocked_quality || 1;
+                  const nextQ = unlockedQ + 1;
+                  const qCfg = RESEARCH_COSTS[nextQ];
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={`p-3 rounded-lg border bg-[#0b0b0d] space-y-2 ${
+                        unlocked ? "border-zinc-700" : "border-zinc-800/70 opacity-75"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-zinc-100">{item.name}</span>
+                        {unlocked ? (
+                          <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-emerald-500/15 text-emerald-300">
+                            Q{unlockedQ}/5
+                          </span>
+                        ) : (
+                          <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-400 flex items-center gap-1">
+                            <Lock className="w-2.5 h-2.5" /> Locked
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="text-[11px] text-zinc-400">
+                        {reqItem ? `Requires: ${reqItem.name}` : "Base Technology"}
+                      </div>
+
+                      {!unlocked && meta ? (
+                        <button
+                          disabled={busy || !reqMet || Boolean(activeJob)}
+                          onClick={() =>
+                            apiPost({ action: "unlock_tech", itemId: item.id }, `Unlocking ${item.name}!`)
+                          }
+                          className="w-full py-1.5 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs cursor-pointer"
+                        >
+                          Unlock · ${meta.unlockCost.toLocaleString("en-US")}
+                        </button>
+                      ) : item.category !== "raw" && unlockedQ < 5 && qCfg ? (
+                        <button
+                          disabled={busy || Boolean(activeJob)}
+                          onClick={() =>
+                            apiPost({ action: "start", itemId: item.id }, `Started Q${nextQ} research for ${item.name}!`)
+                          }
+                          className="w-full py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:text-zinc-500 text-zinc-100 text-xs font-medium cursor-pointer"
+                        >
+                          Research Q{nextQ} · ${qCfg.cost.toLocaleString("en-US")}
+                        </button>
+                      ) : (
+                        <div className="text-[11px] font-mono text-zinc-500">
+                          {item.category === "raw" ? "Ready for extraction" : "Max Quality (Q5)"}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

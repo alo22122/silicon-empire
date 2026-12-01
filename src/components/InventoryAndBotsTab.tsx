@@ -1,45 +1,59 @@
 "use client";
 
+import { useState } from "react";
 import type { FullGameState } from "@/types/game";
 import type { ItemCategory } from "@/lib/catalog";
 import { Package, GitBranch, Bot, Wallet } from "lucide-react";
 
 const CATEGORY_LABELS: Record<ItemCategory, string> = {
-  raw: "Tier 1 · Rohstoffe & Energie",
-  intermediate: "Tier 2 · Veredelte Materialien",
-  component: "Tier 3 · Bauteile",
-  end_product: "Tier 4 · Endprodukte",
+  raw: "Tier 1 · Raw Materials & Energy",
+  intermediate: "Tier 2 · Refined Materials",
+  component: "Tier 3 · Components",
+  end_product: "Tier 4 · End Products",
 };
 
 export function InventoryTab({ state }: { state: FullGameState }) {
+  const [search, setSearch] = useState("");
   const categories: ItemCategory[] = ["raw", "intermediate", "component", "end_product"];
+
+  const filteredInv = state.inventory.filter((inv) =>
+    inv.name.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold text-zinc-100">Lager & Wertschöpfungskette</h2>
-        <p className="text-xs text-zinc-400">
-          Alle deine Bestände nach Qualitätsstufen (Q1–Q5) sowie die vollständigen Rezepte aller 20 Tech-Items.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-zinc-100">Warehouse & Value Chain</h2>
+          <p className="text-xs text-zinc-400">
+            All inventory items grouped by quality (Q1–Q5) and full crafting recipes across 4 tiers.
+          </p>
+        </div>
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search items..."
+          className="px-3 py-1.5 rounded-lg bg-[#141417] border border-zinc-700 text-xs text-zinc-200 w-56"
+        />
       </div>
 
-      {/* Inventory */}
       <div className="rounded-xl border border-zinc-800 bg-[#141417] p-5">
         <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2 mb-4">
-          <Package className="w-4 h-4 text-zinc-300" /> Aktueller Lagerbestand
+          <Package className="w-4 h-4 text-zinc-300" /> Current Inventory
         </h3>
-        {state.inventory.length === 0 ? (
-          <p className="text-xs text-zinc-400">Dein Lager ist aktuell leer.</p>
+        {filteredInv.length === 0 ? (
+          <p className="text-xs text-zinc-400">No matching items in your warehouse.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {state.inventory.map((inv) => (
+            {filteredInv.map((inv) => (
               <div
                 key={inv.id}
                 className="p-3 rounded-lg bg-[#0b0b0d] border border-zinc-800 flex items-center justify-between"
               >
                 <div>
                   <div className="text-xs font-medium text-zinc-100">{inv.name}</div>
-                  <span className="text-[10px] font-mono text-zinc-300">Qualität Q{inv.quality}</span>
+                  <span className="text-[10px] font-mono text-zinc-300">Quality Q{inv.quality}</span>
                 </div>
                 <div className="text-right font-mono text-sm font-semibold text-zinc-100 tabular-nums">
                   {inv.quantity} <span className="text-[10px] text-zinc-400">{inv.unit_label}</span>
@@ -50,13 +64,15 @@ export function InventoryTab({ state }: { state: FullGameState }) {
         )}
       </div>
 
-      {/* Production Tree / Recipes */}
       <div className="space-y-4">
         <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
-          <GitBranch className="w-4 h-4 text-emerald-400" /> Produktionsbaum & Rezepte
+          <GitBranch className="w-4 h-4 text-emerald-400" /> Production Tree & Recipes
         </h3>
         {categories.map((cat) => {
-          const catItems = state.items.filter((i) => i.category === cat);
+          const catItems = state.items.filter(
+            (i) => i.category === cat && i.name.toLowerCase().includes(search.toLowerCase())
+          );
+          if (catItems.length === 0) return null;
           return (
             <div key={cat} className="rounded-xl border border-zinc-800 bg-[#141417] p-4 space-y-3">
               <h4 className="text-xs font-mono uppercase tracking-wider text-zinc-400">
@@ -75,7 +91,7 @@ export function InventoryTab({ state }: { state: FullGameState }) {
                         <span className="font-mono text-emerald-400">${it.base_npc_price}</span>
                       </div>
                       {recs.length === 0 ? (
-                        <p className="text-[11px] text-zinc-500">Direkte Förderung (keine Vorprodukte)</p>
+                        <p className="text-[11px] text-zinc-500">Direct extraction (no inputs required)</p>
                       ) : (
                         <div className="text-[11px] text-zinc-400 space-y-0.5">
                           {recs.map((r) => (
@@ -100,16 +116,15 @@ export function InventoryTab({ state }: { state: FullGameState }) {
 export function FinanceAndBotsTab({ state }: { state: FullGameState }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Bots */}
       <div className="rounded-xl border border-zinc-800 bg-[#141417] p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
-            <Bot className="w-4 h-4 text-amber-400" /> Aktive Konzerne am Markt
+            <Bot className="w-4 h-4 text-amber-400" /> Active Market Corporations
           </h3>
         </div>
 
         <p className="text-xs text-zinc-400">
-          Diese spezialisierten Zulieferer und Großabnehmer handeln automatisch alle 5 Minuten auf der B2B-Börse.
+          Specialized AI suppliers and global buyers automatically trade on the B2B Exchange every 5 minutes.
         </p>
 
         <div className="space-y-2">
@@ -120,18 +135,17 @@ export function FinanceAndBotsTab({ state }: { state: FullGameState }) {
             >
               <div>
                 <div className="font-medium text-zinc-100">{b.company_name}</div>
-                <div className="text-[11px] text-zinc-400 font-mono">Fokus: {b.bot_specialty}</div>
+                <div className="text-[11px] text-zinc-400 font-mono">Focus: {b.bot_specialty}</div>
               </div>
-              <div className="font-mono text-emerald-400">${b.cash.toLocaleString("de-DE")}</div>
+              <div className="font-mono text-emerald-400">${b.cash.toLocaleString("en-US")}</div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Financial Ledger */}
       <div className="rounded-xl border border-zinc-800 bg-[#141417] p-5 space-y-4">
         <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
-          <Wallet className="w-4 h-4 text-emerald-400" /> Kontoauszug (Letzte Buchungen)
+          <Wallet className="w-4 h-4 text-emerald-400" /> Financial Ledger
         </h3>
         <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
           {state.transactions.map((t) => (
@@ -145,7 +159,7 @@ export function FinanceAndBotsTab({ state }: { state: FullGameState }) {
                   t.amount >= 0 ? "text-emerald-400" : "text-rose-400"
                 }`}
               >
-                {t.amount >= 0 ? "+" : ""}${t.amount.toLocaleString("de-DE", { maximumFractionDigits: 2 })}
+                {t.amount >= 0 ? "+" : ""}${t.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}
               </span>
             </div>
           ))}
