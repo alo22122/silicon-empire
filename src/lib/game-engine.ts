@@ -1,0 +1,449 @@
+import type Database from "better-sqlite3";
+import {
+  BUILDING_DEFS,
+  DAILY_EVENTS,
+  QUALITY_PRICE_MULTIPLIER,
+  type BuildingType,
+  type DailyEventDef,
+} from "./catalog";
+
+export interface GameStateSnapshot {
+  gameNow: number;
+  timeOffsetSec: number;
+  speedMode: "fast" | "realtime";
+  activeEvent: DailyEventDef;
+  eventStartedAt: number;
+}
+
+export function getGameState(db: Database.Database): GameStateSnapshot {
+  const rows = db.prepare("SELECT key, value FROM game_state").all() as Array<{ key: string; value: string }>;
+  const map: Record<string, string> = {};
+  for (const r of rows) map[r.key] = r.value;
+
+  const timeOffsetSec = parseInt(map["time_offset_sec"] || "0", 10) || 0;
+  const speedMode = map["speed_mode"] === "realtime" ? "realtime" : "fast";
+  const eventSlug = map["active_event_slug"] || DAILY_EVENTS[0].slug;
+  const eventStartedAt = parseInt(map["event_started_at"] || "0", 10) || Math.floor(Date.now() / 1000);
+  const gameNow = Math.floor(Date.now() / 1000) + timeOffsetSec;
+
+  const activeEvent = DAILY_EVENTS.find((e) => e.slug === eventSlug) || DAILY_EVENTS[0];
+
+  return { gameNow, timeOffsetSec, speedMode, activeEvent, eventStartedAt };
+}
+
+export function getGameNow(db: Database.Database): number {
+  return getGameState(db).gameNow;
+}
+
+export function addTransaction(
+  db: Database.Database,
+  userId: number,
+  type: string,
+  amount: number,
+  description: string,
+  createdAt?: number
+) {
+  const ts = createdAt ?? getGameNow(db);
+  db.prepare(
+    "INSERT INTO transactions (user_id, type, amount, description, created_at) VALUES (?, ?, ?, ?, ?)"
+  ).run(userId, type, amount, description, ts);
+}
+
+export function addInventory(
+  db: Database.Database,
+  userId: number,
+  itemId: number,
+  quality: number,
+  delta: number
+) {
+  const existing = db
+    .prepare("SELECT id, quantity FROM inventory WHERE user_id = ? AND item_id = ? AND quality = ?")
+    .get(userId, itemId, quality) as { id: number; quantity: number } | undefined;
+
+  if (existing) {
+    const nextQty = existing.quantity + delta;
+    if (nextQty < 0) {
+      throw new Error("Nicht genügend Bestand im Lager.");
+    }
+    if (nextQty === 0) {
+      db.prepare("DELETE FROM inventory WHERE id = ?").run(existing.id);
+    } else {
+      db.prepare("UPDATE inventory SET quantity = ? WHERE id = ?").run(nextQty, existing.id);
+    }
+  } else {
+    if (delta < 0) {
+      throw new Error("Nicht genügend Bestand im Lager.");
+    }
+    if (delta > 0) {
+      db.prepare("INSERT INTO inventory (user_id, item_id, quality, quantity) VALUES (?, ?, ?, ?)").run(
+        userId,
+        itemId,
+        quality,
+        delta
+      );
+    }
+  }
+}
+
+export interface BuildingRow {
+  id: number;
+  user_id: number;
+  building_type: BuildingType;
+  name: string;
+  level: number;
+  slot_index: number;
+  upgrades_json: string;
+}
+
+export interface BuildingBonuses {
+  sameTypeCount: number;
+  specializationSpeedBonus: number;
+  totalSpeedMultiplier: number;
+  outputMultiplier: number;
+  inputEfficiencyMultiplier: number; // < 1.0 means cheaper inputs
+  retailRateMultiplier: number;
+  retailPriceTolMultiplier: number;
+  retailQualityMarginBonus: number;
+}
+
+export function computeBuildingBonuses(
+  db: Database.Database,
+  userId: number,
+  building: BuildingRow,
+  activeEvent?: DailyEventDef
+): BuildingBonuses {
+  const countRow = db
+    .prepare("SELECT COUNT(*) as c FROM buildings WHERE user_id = ? AND building_type = ?")
+    .get(userId, building.building_type) as { c: number };
+
+  const sameTypeCount = Math.max(1, countRow.c);
+  const specializationSpeedBonus = (sameTypeCount - 1) * 0.1; // +10% per extra same building
+  const levelSpeedBonus = (building.level - 1) * 0.15; // +15% per building level
+
+  let upgradesMap: Record<string, number> = {};
+  try {
+    upgradesMap = JSON.parse(building.upgrades_json || "{}");
+  } catch {
+    upgradesMap = {};
+  }
+
+  const def = BUILDING_DEFS[building.building_type];
+  let upgradeSpeed = 0;
+  let upgradeOutput = 0;
+  let upgradeEfficiency = 0;
+  let retailRate = 0;
+  let retailPriceTol = 0;
+  let retailQualityMargin = 0;
+
+  if (def) {
+    for (const upg of def.upgrades) {
+      const lvl = upgradesMap[upg.id] || 0;
+      if (lvl <= 0) continue;
+      const val = lvl * upg.effectPerLevel;
+      if (upg.effectType === "speed") upgradeSpeed += val;
+      if (upg.effectType === "output") upgradeOutput += val;
+      if (upg.effectType === "efficiency") upgradeEfficiency += val;
+      if (upg.effectType === "retail_rate") retailRate += val;
+      if (upg.effectType === "retail_price_tol") retailPriceTol += val;
+      if (upg.effectType === "retail_quality_margin") retailQualityMargin += val;
+    }
+  }
+
+  let eventSpeed = 1.0;
+  if (activeEvent) {
+    if (building.building_type === "mine" && activeEvent.effects.mineSpeedMultiplier) {
+      eventSpeed *= activeEvent.effects.mineSpeedMultiplier;
+    }
+    if (building.building_type === "chip_fab" && activeEvent.effects.chipSpeedMultiplier) {
+      eventSpeed *= activeEvent.effects.chipSpeedMultiplier;
+    }
+  }
+
+  const totalSpeedMultiplier = (1 + specializationSpeedBonus + levelSpeedBonus + upgradeSpeed) * eventSpeed;
+  const outputMultiplier = 1 + upgradeOutput + (building.level - 1) * 0.05;
+  const inputEfficiencyMultiplier = Math.max(0.55, 1 - upgradeEfficiency);
+
+  return {
+    sameTypeCount,
+    specializationSpeedBonus,
+    totalSpeedMultiplier,
+    outputMultiplier,
+    inputEfficiencyMultiplier,
+    retailRateMultiplier: 1 + retailRate + (building.level - 1) * 0.1,
+    retailPriceTolMultiplier: 1 + retailPriceTol,
+    retailQualityMarginBonus: retailQualityMargin,
+  };
+}
+
+export function recalculateRetailStores(db: Database.Database, userId: number) {
+  const state = getGameState(db);
+  const { gameNow, speedMode, activeEvent } = state;
+
+  const stocks = db
+    .prepare(
+      `SELECT rs.*, i.slug, i.base_npc_price, b.building_type, b.level, b.upgrades_json, b.name as building_name, b.slot_index
+       FROM retail_stock rs
+       JOIN items i ON rs.item_id = i.id
+       JOIN buildings b ON rs.building_id = b.id
+       WHERE rs.user_id = ?`
+    )
+    .all(userId) as Array<{
+    id: number;
+    building_id: number;
+    user_id: number;
+    item_id: number;
+    quality: number;
+    quantity: number;
+    sell_price: number;
+    last_calculated_at: number;
+    pending_revenue: number;
+    sold_total: number;
+    slug: string;
+    base_npc_price: number;
+    building_type: BuildingType;
+    level: number;
+    upgrades_json: string;
+    building_name: string;
+    slot_index: number;
+  }>;
+
+  for (const s of stocks) {
+    const elapsedSec = Math.max(0, gameNow - s.last_calculated_at);
+    if (elapsedSec <= 0 || s.quantity <= 0) {
+      if (elapsedSec > 0) {
+        db.prepare("UPDATE retail_stock SET last_calculated_at = ? WHERE id = ?").run(gameNow, s.id);
+      }
+      continue;
+    }
+
+    const bonuses = computeBuildingBonuses(
+      db,
+      userId,
+      {
+        id: s.building_id,
+        user_id: s.user_id,
+        building_type: s.building_type,
+        name: s.building_name,
+        level: s.level,
+        slot_index: s.slot_index,
+        upgrades_json: s.upgrades_json,
+      },
+      activeEvent
+    );
+
+    const qMult = QUALITY_PRICE_MULTIPLIER[s.quality] || 1.0;
+    const expectedPrice =
+      s.base_npc_price * qMult * (activeEvent.effects.retailPriceExpectation ?? 1.0) * bonuses.retailPriceTolMultiplier;
+
+    // Price attractiveness factor: if sell_price <= expectedPrice, sells faster; if much higher, slows down
+    const priceRatio = expectedPrice / Math.max(1, s.sell_price);
+    const clampedRatio = Math.max(0.15, Math.min(2.8, Math.pow(priceRatio, 1.4)));
+
+    // Base units per hour in realtime (e.g. 6 units/hour), or 1 unit per 4 seconds in fast mode
+    const baseRatePerHour = 6.0;
+    let eventDemand = activeEvent.effects.retailDemandMultiplier ?? 1.0;
+    if (s.slug === "ai_server" && activeEvent.effects.aiServerDemandBonus) {
+      eventDemand *= activeEvent.effects.aiServerDemandBonus;
+    }
+
+    const unitsPerHour = baseRatePerHour * clampedRatio * bonuses.retailRateMultiplier * eventDemand;
+    const effectiveHours = speedMode === "fast" ? elapsedSec / 15.0 : elapsedSec / 3600.0;
+    const potentialUnits = Math.floor(unitsPerHour * effectiveHours);
+
+    if (potentialUnits > 0) {
+      const soldUnits = Math.min(s.quantity, potentialUnits);
+      const vipBonus = s.quality >= 3 ? 1 + bonuses.retailQualityMarginBonus : 1.0;
+      const revenue = soldUnits * s.sell_price * vipBonus;
+
+      db.prepare(
+        `UPDATE retail_stock
+         SET quantity = quantity - ?,
+             pending_revenue = pending_revenue + ?,
+             sold_total = sold_total + ?,
+             last_calculated_at = ?
+         WHERE id = ?`
+      ).run(soldUnits, revenue, soldUnits, gameNow, s.id);
+    }
+  }
+}
+
+export function advanceGameTime(db: Database.Database, addSeconds: number) {
+  const state = getGameState(db);
+  const newOffset = state.timeOffsetSec + addSeconds;
+  const newGameNow = Math.floor(Date.now() / 1000) + newOffset;
+
+  db.prepare("UPDATE game_state SET value = ? WHERE key = 'time_offset_sec'").run(String(newOffset));
+
+  // Rotate daily event if >= 24h passed since event_started_at
+  if (newGameNow - state.eventStartedAt >= 86400) {
+    const idx = DAILY_EVENTS.findIndex((e) => e.slug === state.activeEvent.slug);
+    const nextEvent = DAILY_EVENTS[(idx + 1) % DAILY_EVENTS.length];
+    db.prepare("UPDATE game_state SET value = ? WHERE key = 'active_event_slug'").run(nextEvent.slug);
+    db.prepare("UPDATE game_state SET value = ? WHERE key = 'event_started_at'").run(String(newGameNow));
+  }
+
+  // Expire old contracts & spawn fresh ones if active count < 4
+  db.prepare("UPDATE npc_contracts SET status = 'expired' WHERE status = 'active' AND expires_at <= ?").run(newGameNow);
+  ensureActiveNpcContracts(db, newGameNow);
+
+  // Also run a bot market tick when advancing >= 1 hour
+  if (addSeconds >= 3600) {
+    runBotTick(db);
+  }
+}
+
+export function ensureActiveNpcContracts(db: Database.Database, gameNow: number) {
+  const activeCount = (db.prepare("SELECT COUNT(*) as c FROM npc_contracts WHERE status = 'active'").get() as { c: number }).c;
+  if (activeCount >= 4) return;
+
+  const endProducts = db
+    .prepare("SELECT id, slug, name, base_npc_price FROM items WHERE category = 'end_product'")
+    .all() as Array<{ id: number; slug: string; name: string; base_npc_price: number }>;
+  if (endProducts.length === 0) return;
+
+  const clients = [
+    "EuroCloud Datacenters",
+    "Bundesamt für Digitales",
+    "Bavaria Motors AG",
+    "Nordic Telecom Group",
+    "Alpen Logistics GmbH",
+  ];
+
+  const needed = 4 - activeCount;
+  const insert = db.prepare(`
+    INSERT INTO npc_contracts (title, client_name, item_id, min_quality, quantity_required, reward_total, expires_at, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'active')
+  `);
+
+  for (let i = 0; i < needed; i++) {
+    const prod = endProducts[Math.floor(Math.random() * endProducts.length)];
+    const minQ = Math.random() < 0.35 ? 2 : 1;
+    const qty = 8 + Math.floor(Math.random() * 20);
+    const qMult = QUALITY_PRICE_MULTIPLIER[minQ] || 1;
+    const reward = Math.round(qty * prod.base_npc_price * qMult * 1.28);
+    const client = clients[Math.floor(Math.random() * clients.length)];
+    insert.run(
+      `Großauftrag: ${prod.name}`,
+      client,
+      prod.id,
+      minQ,
+      qty,
+      reward,
+      gameNow + 86400 * 2
+    );
+  }
+}
+
+export function runBotTick(db: Database.Database): string[] {
+  const state = getGameState(db);
+  const { gameNow, activeEvent } = state;
+  const logs: string[] = [];
+
+  const bots = db
+    .prepare("SELECT id, company_name, cash, bot_specialty FROM users WHERE is_bot = 1")
+    .all() as Array<{ id: number; company_name: string; cash: number; bot_specialty: string }>;
+
+  const items = db
+    .prepare("SELECT id, slug, name, category, base_npc_price FROM items")
+    .all() as Array<{ id: number; slug: string; name: string; category: string; base_npc_price: number }>;
+
+  for (const bot of bots) {
+    // 1. Bots buy reasonably priced sell orders from human players (up to 110% of base_npc_price * Q)
+    const humanSellOrders = db
+      .prepare(
+        `SELECT mo.*, i.name as item_name, i.base_npc_price, i.category
+         FROM market_orders mo
+         JOIN items i ON mo.item_id = i.id
+         JOIN users u ON mo.user_id = u.id
+         WHERE mo.order_type = 'sell' AND u.is_bot = 0 AND mo.quantity_remaining > 0`
+      )
+      .all() as Array<{
+      id: number;
+      user_id: number;
+      item_id: number;
+      quality: number;
+      quantity_remaining: number;
+      price_per_unit: number;
+      item_name: string;
+      base_npc_price: number;
+      category: string;
+    }>;
+
+    for (const ord of humanSellOrders) {
+      const qMult = QUALITY_PRICE_MULTIPLIER[ord.quality] || 1;
+      const maxWillingPrice = ord.base_npc_price * qMult * 1.12;
+      const matchesSpecialty =
+        (bot.bot_specialty === "end_product" && ord.category === "end_product") ||
+        (bot.bot_specialty === "component" && ord.category === "intermediate") ||
+        (bot.bot_specialty === "intermediate" && ord.category === "raw");
+
+      if (matchesSpecialty && ord.price_per_unit <= maxWillingPrice && bot.cash > ord.price_per_unit) {
+        const buyQty = Math.min(ord.quantity_remaining, Math.max(1, Math.floor(Math.random() * 8) + 2));
+        const total = buyQty * ord.price_per_unit;
+        if (bot.cash >= total) {
+          db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(total, bot.id);
+          db.prepare("UPDATE users SET cash = cash + ? WHERE id = ?").run(total, ord.user_id);
+          addTransaction(db, ord.user_id, "market_sell", total, `${bot.company_name} kaufte ${buyQty}x ${ord.item_name} (Q${ord.quality})`, gameNow);
+
+          const rem = ord.quantity_remaining - buyQty;
+          if (rem <= 0) {
+            db.prepare("DELETE FROM market_orders WHERE id = ?").run(ord.id);
+          } else {
+            db.prepare("UPDATE market_orders SET quantity_remaining = ? WHERE id = ?").run(rem, ord.id);
+          }
+          bot.cash -= total;
+          logs.push(`${bot.company_name} kaufte ${buyQty}x ${ord.item_name} für $${total.toFixed(0)}`);
+        }
+      }
+    }
+
+    // 2. Bots replenish their own sell orders for their specialty
+    const specItems = items.filter((it) => it.category === bot.bot_specialty);
+    if (bot.bot_specialty !== "end_product") {
+      for (const it of specItems) {
+        const existing = db
+          .prepare("SELECT id, quantity_remaining FROM market_orders WHERE user_id = ? AND order_type = 'sell' AND item_id = ? AND quality = 1")
+          .get(bot.id, it.id) as { id: number; quantity_remaining: number } | undefined;
+
+        let eventPriceFactor = 1.0;
+        if (activeEvent.slug === "lithium_shortage" && (it.slug === "lithium" || it.slug === "lithium_cells" || it.slug === "battery")) {
+          eventPriceFactor = 1.35;
+        }
+        const price = Number((it.base_npc_price * eventPriceFactor * (0.94 + Math.random() * 0.1)).toFixed(2));
+
+        if (!existing) {
+          const qty = 80 + Math.floor(Math.random() * 120);
+          db.prepare(
+            "INSERT INTO market_orders (user_id, order_type, item_id, quality, quantity_remaining, price_per_unit, escrow_cash, created_at) VALUES (?, 'sell', ?, 1, ?, ?, 0, ?)"
+          ).run(bot.id, it.id, qty, price, gameNow);
+          logs.push(`${bot.company_name} stellte ${qty}x ${it.name} zu $${price} ein`);
+        } else if (existing.quantity_remaining < 40) {
+          const addQty = 100;
+          db.prepare("UPDATE market_orders SET quantity_remaining = quantity_remaining + ?, price_per_unit = ? WHERE id = ?").run(
+            addQty,
+            price,
+            existing.id
+          );
+          logs.push(`${bot.company_name} stockte ${it.name} um +${addQty} auf`);
+        }
+      }
+    } else {
+      // MegaRetail Global keeps buy orders for end products fresh
+      for (const it of specItems.slice(0, 3)) {
+        const existing = db
+          .prepare("SELECT id, quantity_remaining FROM market_orders WHERE user_id = ? AND order_type = 'buy' AND item_id = ? AND quality = 1")
+          .get(bot.id, it.id) as { id: number; quantity_remaining: number } | undefined;
+        if (!existing) {
+          const qty = 15 + Math.floor(Math.random() * 15);
+          const price = Number((it.base_npc_price * 0.96).toFixed(2));
+          db.prepare(
+            "INSERT INTO market_orders (user_id, order_type, item_id, quality, quantity_remaining, price_per_unit, escrow_cash, created_at) VALUES (?, 'buy', ?, 1, ?, ?, ?, ?)"
+          ).run(bot.id, it.id, qty, price, qty * price, gameNow);
+          logs.push(`${bot.company_name} sucht ${qty}x ${it.name} zu $${price}`);
+        }
+      }
+    }
+  }
+
+  return logs;
+}

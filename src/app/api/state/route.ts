@@ -1,0 +1,150 @@
+import { NextResponse } from "next/server";
+import { getDb } from "@/lib/db";
+import { getSessionUserId } from "@/lib/auth";
+import {
+  computeBuildingBonuses,
+  ensureActiveNpcContracts,
+  getGameState,
+  recalculateRetailStores,
+  type BuildingRow,
+} from "@/lib/game-engine";
+
+export async function GET() {
+  try {
+    const userId = await getSessionUserId();
+    const db = getDb();
+
+    if (!userId) {
+      return NextResponse.json({ authenticated: false });
+    }
+
+    const user = db
+      .prepare("SELECT id, username, company_name, cash, max_slots, created_at FROM users WHERE id = ? AND is_bot = 0")
+      .get(userId) as
+      | { id: number; username: string; company_name: string; cash: number; max_slots: number; created_at: number }
+      | undefined;
+
+    if (!user) {
+      return NextResponse.json({ authenticated: false });
+    }
+
+    // Lazy-evaluate retail store sales based on elapsed virtual time
+    recalculateRetailStores(db, userId);
+
+    const gameState = getGameState(db);
+    ensureActiveNpcContracts(db, gameState.gameNow);
+
+    const items = db.prepare("SELECT * FROM items ORDER BY id ASC").all();
+    const recipes = db
+      .prepare(
+        `SELECT r.*, i.slug as input_slug, i.name as input_name, i.unit_label as input_unit
+         FROM recipes r
+         JOIN items i ON r.input_item_id = i.id`
+      )
+      .all();
+
+    const rawBuildings = db
+      .prepare("SELECT * FROM buildings WHERE user_id = ? ORDER BY slot_index ASC")
+      .all(userId) as BuildingRow[];
+
+    const buildings = rawBuildings.map((b) => ({
+      ...b,
+      upgrades: JSON.parse(b.upgrades_json || "{}"),
+      bonuses: computeBuildingBonuses(db, userId, b, gameState.activeEvent),
+    }));
+
+    const productionJobs = db
+      .prepare(
+        `SELECT pj.*, i.name as item_name, i.slug as item_slug, i.unit_label
+         FROM production_jobs pj
+         JOIN items i ON pj.item_id = i.id
+         WHERE pj.user_id = ?
+         ORDER BY pj.end_time ASC`
+      )
+      .all(userId);
+
+    const inventory = db
+      .prepare(
+        `SELECT inv.*, i.slug, i.name, i.category, i.base_npc_price, i.unit_label
+         FROM inventory inv
+         JOIN items i ON inv.item_id = i.id
+         WHERE inv.user_id = ? AND inv.quantity > 0
+         ORDER BY i.id ASC, inv.quality ASC`
+      )
+      .all(userId);
+
+    const retailStock = db
+      .prepare(
+        `SELECT rs.*, i.name as item_name, i.slug as item_slug, i.base_npc_price, b.name as building_name
+         FROM retail_stock rs
+         JOIN items i ON rs.item_id = i.id
+         JOIN buildings b ON rs.building_id = b.id
+         WHERE rs.user_id = ?
+         ORDER BY rs.building_id ASC, i.id ASC`
+      )
+      .all(userId);
+
+    const marketOrders = db
+      .prepare(
+        `SELECT mo.*, i.name as item_name, i.slug as item_slug, i.category, i.base_npc_price, i.unit_label,
+                u.company_name as trader_name, u.is_bot as trader_is_bot
+         FROM market_orders mo
+         JOIN items i ON mo.item_id = i.id
+         JOIN users u ON mo.user_id = u.id
+         WHERE mo.quantity_remaining > 0
+         ORDER BY mo.order_type DESC, mo.price_per_unit ASC, mo.created_at DESC`
+      )
+      .all();
+
+    const npcContracts = db
+      .prepare(
+        `SELECT nc.*, i.name as item_name, i.slug as item_slug, i.unit_label
+         FROM npc_contracts nc
+         JOIN items i ON nc.item_id = i.id
+         WHERE nc.status = 'active'
+         ORDER BY nc.expires_at ASC`
+      )
+      .all();
+
+    const researchProgress = db
+      .prepare("SELECT item_id, unlocked_quality FROM research_progress WHERE user_id = ?")
+      .all(userId);
+
+    const researchJobs = db
+      .prepare(
+        `SELECT rj.*, i.name as item_name
+         FROM research_jobs rj
+         JOIN items i ON rj.item_id = i.id
+         WHERE rj.user_id = ?`
+      )
+      .all(userId);
+
+    const transactions = db
+      .prepare("SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 30")
+      .all(userId);
+
+    const bots = db
+      .prepare("SELECT id, company_name, cash, bot_specialty FROM users WHERE is_bot = 1")
+      .all();
+
+    return NextResponse.json({
+      authenticated: true,
+      user,
+      gameState,
+      items,
+      recipes,
+      buildings,
+      productionJobs,
+      inventory,
+      retailStock,
+      marketOrders,
+      npcContracts,
+      researchProgress,
+      researchJobs,
+      transactions,
+      bots,
+    });
+  } catch (err) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
+  }
+}

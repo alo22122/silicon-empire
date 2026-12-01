@@ -1,0 +1,176 @@
+import Database from "better-sqlite3";
+import path from "path";
+import { seedDatabase } from "./seed";
+
+const DB_PATH = path.join(process.cwd(), "game.db");
+
+let globalDb: Database.Database | null = null;
+
+export function getDb(): Database.Database {
+  if (globalDb) return globalDb;
+
+  const db = new Database(DB_PATH);
+  db.pragma("journal_mode = WAL");
+  db.pragma("foreign_keys = ON");
+
+  initSchema(db);
+  seedDatabase(db);
+
+  globalDb = db;
+  return db;
+}
+
+function initSchema(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      company_name TEXT NOT NULL,
+      cash REAL DEFAULT 75000.0,
+      max_slots INTEGER DEFAULT 6,
+      is_bot INTEGER DEFAULT 0,
+      bot_specialty TEXT,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      base_npc_price REAL NOT NULL,
+      production_time_sec INTEGER NOT NULL,
+      building_type TEXT NOT NULL,
+      unit_label TEXT DEFAULT 'Stk',
+      description TEXT DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS recipes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      output_item_id INTEGER NOT NULL,
+      output_quantity INTEGER NOT NULL,
+      input_item_id INTEGER NOT NULL,
+      input_quantity INTEGER NOT NULL,
+      FOREIGN KEY (output_item_id) REFERENCES items(id),
+      FOREIGN KEY (input_item_id) REFERENCES items(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS inventory (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      item_id INTEGER NOT NULL,
+      quality INTEGER DEFAULT 1,
+      quantity INTEGER DEFAULT 0,
+      UNIQUE(user_id, item_id, quality),
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (item_id) REFERENCES items(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS buildings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      building_type TEXT NOT NULL,
+      name TEXT NOT NULL,
+      level INTEGER DEFAULT 1,
+      slot_index INTEGER NOT NULL,
+      upgrades_json TEXT DEFAULT '{}',
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS production_jobs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      building_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      item_id INTEGER NOT NULL,
+      quality INTEGER DEFAULT 1,
+      quantity INTEGER NOT NULL,
+      start_time INTEGER NOT NULL,
+      end_time INTEGER NOT NULL,
+      FOREIGN KEY (building_id) REFERENCES buildings(id),
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (item_id) REFERENCES items(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS retail_stock (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      building_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      item_id INTEGER NOT NULL,
+      quality INTEGER DEFAULT 1,
+      quantity INTEGER NOT NULL,
+      sell_price REAL NOT NULL,
+      last_calculated_at INTEGER NOT NULL,
+      pending_revenue REAL DEFAULT 0.0,
+      sold_total INTEGER DEFAULT 0,
+      UNIQUE(building_id, item_id, quality),
+      FOREIGN KEY (building_id) REFERENCES buildings(id),
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (item_id) REFERENCES items(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS market_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      order_type TEXT NOT NULL,
+      item_id INTEGER NOT NULL,
+      quality INTEGER DEFAULT 1,
+      quantity_remaining INTEGER NOT NULL,
+      price_per_unit REAL NOT NULL,
+      escrow_cash REAL DEFAULT 0.0,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (item_id) REFERENCES items(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS npc_contracts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      client_name TEXT NOT NULL,
+      item_id INTEGER NOT NULL,
+      min_quality INTEGER DEFAULT 1,
+      quantity_required INTEGER NOT NULL,
+      reward_total REAL NOT NULL,
+      expires_at INTEGER NOT NULL,
+      status TEXT DEFAULT 'active',
+      claimed_by_user_id INTEGER,
+      FOREIGN KEY (item_id) REFERENCES items(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS research_progress (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      item_id INTEGER NOT NULL,
+      unlocked_quality INTEGER DEFAULT 1,
+      UNIQUE(user_id, item_id),
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (item_id) REFERENCES items(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS research_jobs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      item_id INTEGER NOT NULL,
+      target_quality INTEGER NOT NULL,
+      start_time INTEGER NOT NULL,
+      end_time INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (item_id) REFERENCES items(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS game_state (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      amount REAL NOT NULL,
+      description TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+  `);
+}
