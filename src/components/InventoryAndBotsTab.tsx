@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import type { FullGameState } from "@/types/game";
 import type { ItemCategory } from "@/lib/catalog";
-import { Package, GitBranch, Bot, Play, Wallet } from "lucide-react";
+import { Package, GitBranch, Bot, Wallet } from "lucide-react";
 
 const CATEGORY_LABELS: Record<ItemCategory, string> = {
   raw: "Tier 1 · Rohstoffe & Energie",
@@ -98,57 +97,19 @@ export function InventoryTab({ state }: { state: FullGameState }) {
   );
 }
 
-export function FinanceAndBotsTab({
-  state,
-  onRefresh,
-  notify,
-}: {
-  state: FullGameState;
-  onRefresh: () => void;
-  notify: (msg: string, isError?: boolean) => void;
-}) {
-  const [botLogs, setBotLogs] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-
-  async function triggerBotTick() {
-    setBusy(true);
-    try {
-      const res = await fetch("/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "bot_tick" }),
-      });
-      const data = await res.json();
-      if (!res.ok) notify(data.error || "Fehler", true);
-      else {
-        setBotLogs(data.logs || []);
-        notify(`Bot-Tick ausgeführt (${(data.logs || []).length} Marktaktionen).`);
-        onRefresh();
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
+export function FinanceAndBotsTab({ state }: { state: FullGameState }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Bots */}
       <div className="rounded-xl border border-slate-800 bg-[#131a24] p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-            <Bot className="w-4 h-4 text-amber-400" /> KI-Mitspieler (Bot-Steuerung)
+            <Bot className="w-4 h-4 text-amber-400" /> Aktive Konzerne am Markt
           </h3>
-          <button
-            disabled={busy}
-            onClick={triggerBotTick}
-            className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
-          >
-            <Play className="w-3.5 h-3.5" /> Bot-Markt-Tick
-          </button>
         </div>
 
         <p className="text-xs text-slate-400">
-          Diese 4 spezialisierten KI-Konzerne handeln auf dem B2B-Markt, stellen Rohstoffe ein und kaufen Endprodukte auf.
+          Diese spezialisierten Zulieferer und Großabnehmer handeln automatisch alle 5 Minuten auf der B2B-Börse.
         </p>
 
         <div className="space-y-2">
@@ -165,17 +126,6 @@ export function FinanceAndBotsTab({
             </div>
           ))}
         </div>
-
-        {botLogs.length > 0 && (
-          <div className="p-3 rounded-lg bg-[#0c1117] border border-slate-800 space-y-1">
-            <div className="text-[11px] font-mono text-slate-400">Letzte Bot-Aktionen:</div>
-            {botLogs.map((l, idx) => (
-              <div key={idx} className="text-xs text-slate-300">
-                • {l}
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Financial Ledger */}

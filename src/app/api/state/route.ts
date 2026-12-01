@@ -31,7 +31,34 @@ export async function GET() {
     // Lazy-evaluate retail store sales based on elapsed virtual time
     recalculateRetailStores(db, userId);
 
-    const gameState = getGameState(db);
+    let gameState = getGameState(db);
+
+    // Automatic 24h daily event rotation
+    if (gameState.gameNow - gameState.eventStartedAt >= 86400) {
+      const { DAILY_EVENTS } = await import("@/lib/catalog");
+      const idx = DAILY_EVENTS.findIndex((e) => e.slug === gameState.activeEvent.slug);
+      const nextEvent = DAILY_EVENTS[(idx + 1) % DAILY_EVENTS.length];
+      db.prepare("UPDATE game_state SET value = ? WHERE key = 'active_event_slug'").run(nextEvent.slug);
+      db.prepare("UPDATE game_state SET value = ? WHERE key = 'event_started_at'").run(String(gameState.gameNow));
+      gameState = getGameState(db);
+    }
+
+    // Automatic AI bot market tick every 5 minutes
+    const lastBotRow = db.prepare("SELECT value FROM game_state WHERE key = 'last_bot_tick'").get() as
+      | { value: string }
+      | undefined;
+    const lastBotTick = parseInt(lastBotRow?.value || "0", 10) || 0;
+    if (gameState.gameNow - lastBotTick >= 300) {
+      const { runBotTick } = await import("@/lib/game-engine");
+      runBotTick(db);
+      db.prepare("INSERT OR REPLACE INTO game_state (key, value) VALUES ('last_bot_tick', ?)").run(
+        String(gameState.gameNow)
+      );
+    }
+
+    db.prepare("UPDATE npc_contracts SET status = 'expired' WHERE status = 'active' AND expires_at <= ?").run(
+      gameState.gameNow
+    );
     ensureActiveNpcContracts(db, gameState.gameNow);
 
     const items = db.prepare("SELECT * FROM items ORDER BY id ASC").all();

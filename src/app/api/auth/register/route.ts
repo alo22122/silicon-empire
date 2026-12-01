@@ -41,8 +41,15 @@ export async function POST(req: Request) {
         "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, 'mine', 'Rohstoff-Mine #1', 1, 1, '{}')"
       ).run(userId);
 
-      const powerItem = db.prepare("SELECT id FROM items WHERE slug = 'power'").get() as { id: number } | undefined;
-      if (powerItem) addInventory(db, userId, powerItem.id, 1, 100);
+      const starterItems = [
+        { slug: "power", qty: 150 },
+        { slug: "copper_ore", qty: 25 },
+        { slug: "quartz_sand", qty: 25 },
+      ];
+      for (const s of starterItems) {
+        const row = db.prepare("SELECT id FROM items WHERE slug = ?").get(s.slug) as { id: number } | undefined;
+        if (row) addInventory(db, userId, row.id, 1, s.qty);
+      }
 
       addTransaction(db, userId, "seed", 75000, `Gründungskapital von ${companyName}`, now);
       return userId;

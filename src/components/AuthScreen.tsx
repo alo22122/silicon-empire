@@ -39,23 +39,6 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
     }
   }
 
-  async function loginDemo() {
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: "ceo", password: "tycoon123" }),
-      });
-      const data = await res.json();
-      if (!res.ok) setError(data.error || "Demo-Login fehlgeschlagen.");
-      else onSuccess();
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-[#0c1117]">
       <div className="w-full max-w-md bg-[#131a24] border border-slate-800 rounded-xl p-7 shadow-2xl">
@@ -65,7 +48,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
           </div>
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-slate-100">Silicon Empire</h1>
-            <p className="text-xs text-slate-400">Tech-Konzern Idle-Tycoon · Lokaler Prototyp</p>
+            <p className="text-xs text-slate-400">Tech-Konzern Tycoon · Online-Wirtschaftssimulator</p>
           </div>
         </div>
 
@@ -158,21 +141,6 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
             {loading ? "Lädt..." : mode === "login" ? "Einloggen" : "Neuen Konzern starten ($75.000)"}
           </button>
         </form>
-
-        <div className="mt-6 pt-5 border-t border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-            <span>Demo-Account (Helios Tech AG)</span>
-            <span className="font-mono text-slate-300">ceo / tycoon123</span>
-          </div>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={loginDemo}
-            className="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition cursor-pointer"
-          >
-            Direkt als Demo-Konzern einloggen
-          </button>
-        </div>
       </div>
     </div>
   );

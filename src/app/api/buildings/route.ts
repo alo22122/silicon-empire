@@ -154,6 +154,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ error: "Unbekannte Aktion." }, { status: 400 });
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
+    return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }
 }

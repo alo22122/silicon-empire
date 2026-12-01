@@ -16,8 +16,6 @@ import {
   FileCheck2,
   FlaskConical,
   Bot,
-  FastForward,
-  Zap,
   LogOut,
   TrendingUp,
 } from "lucide-react";
@@ -57,25 +55,19 @@ export function GameApp() {
     fetchState();
   }, [fetchState]);
 
-  // 1-second local countdown tick
+  // 1-second local countdown tick + 30s background sync
   useEffect(() => {
     const id = setInterval(() => {
       setLiveNow((prev) => prev + 1);
     }, 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  async function adminAction(body: Record<string, unknown>, msg: string) {
-    const res = await fetch("/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.ok) {
-      notify(msg);
+    const syncId = setInterval(() => {
       fetchState();
-    }
-  }
+    }, 30000);
+    return () => {
+      clearInterval(id);
+      clearInterval(syncId);
+    };
+  }, [fetchState]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -127,46 +119,14 @@ export function GameApp() {
             </div>
           </div>
 
-          {/* Time & Speed Controls */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() =>
-                adminAction(
-                  { action: "toggle_speed" },
-                  `Zeit-Modus: ${state.gameState.speedMode === "fast" ? "Echtzeit" : "Schnelltest (10–30s)"}`
-                )
-              }
-              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 cursor-pointer transition ${
-                state.gameState.speedMode === "fast"
-                  ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
-                  : "bg-slate-800 border-slate-700 text-slate-300"
-              }`}
-              title="Zwischen Schnelltest und Echtzeit umschalten"
-            >
-              <Zap className="w-3.5 h-3.5" />
-              {state.gameState.speedMode === "fast" ? "Schnelltest-Modus" : "Echtzeit-Modus"}
-            </button>
-
-            <button
-              onClick={() => adminAction({ action: "advance_time", seconds: 3600 }, "Spielzeit +1 Stunde vorgespult!")}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono text-slate-200 flex items-center gap-1 cursor-pointer"
-            >
-              <FastForward className="w-3.5 h-3.5 text-sky-400" /> +1h
-            </button>
-
-            <button
-              onClick={() => adminAction({ action: "advance_time", seconds: 86400 }, "Spielzeit +24 Stunden vorgespult!")}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono text-slate-200 flex items-center gap-1 cursor-pointer"
-            >
-              <FastForward className="w-3.5 h-3.5 text-sky-400" /> +24h
-            </button>
-
+          {/* Account Controls */}
+          <div className="flex items-center gap-2">
             <button
               onClick={logout}
-              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 hover:text-slate-100 flex items-center gap-1.5 cursor-pointer"
               title="Abmelden"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" /> Abmelden
             </button>
           </div>
         </div>
@@ -179,12 +139,6 @@ export function GameApp() {
               <span className="font-semibold text-sky-300">Tages-Event: {ev.title}</span>
               <span className="text-slate-400">— {ev.description}</span>
             </div>
-            <button
-              onClick={() => adminAction({ action: "rotate_event" }, "Nächstes Tages-Event aktiviert!")}
-              className="text-[11px] font-mono text-slate-400 hover:text-slate-200 underline cursor-pointer"
-            >
-              Event wechseln
-            </button>
           </div>
         </div>
 
@@ -220,7 +174,7 @@ export function GameApp() {
         {tab === "market" && <MarketTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "contracts" && <ContractsTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "research" && <ResearchTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
-        {tab === "finance" && <FinanceAndBotsTab state={state} onRefresh={fetchState} notify={notify} />}
+        {tab === "finance" && <FinanceAndBotsTab state={state} />}
       </main>
 
       {/* Toast */}

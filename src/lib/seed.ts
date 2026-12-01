@@ -93,43 +93,15 @@ export function seedDatabase(db: DbClient) {
   // Game State
   const insertState = db.prepare("INSERT INTO game_state (key, value) VALUES (?, ?)");
   insertState.run("time_offset_sec", "0");
-  insertState.run("speed_mode", "fast"); // 'fast' | 'realtime'
+  insertState.run("speed_mode", "realtime");
   insertState.run("active_event_slug", "ai_hype");
   insertState.run("event_started_at", String(now));
+  insertState.run("last_bot_tick", String(now));
 
-  // Demo User (ceo / tycoon123)
   const insertUser = db.prepare(`
     INSERT INTO users (username, password_hash, company_name, cash, max_slots, is_bot, bot_specialty, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
-
-  const ceoRes = insertUser.run("ceo", hashPassword("tycoon123"), "Helios Tech AG", 85000, 6, 0, null, now);
-  const ceoId = Number(ceoRes.lastInsertRowid);
-
-  // Give demo user 3 starter buildings
-  const insertBuilding = db.prepare(`
-    INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `);
-  insertBuilding.run(ceoId, "power_plant", "Kraftwerk #1", 1, 0, "{}");
-  insertBuilding.run(ceoId, "mine", "Rohstoff-Mine #1", 1, 1, "{}");
-  insertBuilding.run(ceoId, "chip_fab", "Chip-Fabrik #1", 1, 2, "{}");
-
-  // Starter inventory for demo user
-  const insertInv = db.prepare(`
-    INSERT INTO inventory (user_id, item_id, quality, quantity)
-    VALUES (?, ?, ?, ?)
-  `);
-  insertInv.run(ceoId, slugToId["power"], 1, 150);
-  insertInv.run(ceoId, slugToId["quartz_sand"], 1, 60);
-  insertInv.run(ceoId, slugToId["pure_silicon"], 1, 24);
-  insertInv.run(ceoId, slugToId["copper_wire"], 1, 20);
-  insertInv.run(ceoId, slugToId["budget_phone"], 1, 10);
-
-  db.prepare(`
-    INSERT INTO transactions (user_id, type, amount, description, created_at)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(ceoId, "seed", 85000, "Startkapital der Helios Tech AG", now);
 
   // 4 AI Bots
   const bots: Array<{ username: string; company: string; cash: number; specialty: string }> = [
