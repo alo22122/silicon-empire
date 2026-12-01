@@ -200,7 +200,7 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 </div>
               </div>
 
-              {b.building_type === "retail_store" ? (
+              {b.building_type === "tech_store" || b.building_type === "supermarket" ? (
                 <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs">
                   <span className="text-zinc-400">
                     {retailCount > 0 ? `${retailCount} active product line(s)` : "Shelves empty"}

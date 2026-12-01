@@ -79,7 +79,7 @@ export function GameApp() {
   if (!authChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0b0d] text-zinc-400 text-sm">
-        Loading Silicon Empire...
+        Loading Apex Syndicate...
       </div>
     );
   }

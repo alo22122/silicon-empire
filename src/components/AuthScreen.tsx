@@ -47,8 +47,8 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
             <Cpu className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Silicon Empire</h1>
-            <p className="text-xs text-zinc-400">Tech Corporation Tycoon · Economic Simulator</p>
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Apex Syndicate</h1>
+            <p className="text-xs text-zinc-400">Global Economy Tycoon · Economic Simulator</p>
           </div>
         </div>
 

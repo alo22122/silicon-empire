@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "Silicon Empire — Tech-Konzern Tycoon",
+  title: "Apex Syndicate — Global Economy Tycoon",
   description: "Asynchroner Wirtschaftssimulator & Tech-Tycoon mit Spieler-Börse, Tech-Stores und Halbleiter-Produktionsketten.",
 };
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { QUALITY_PRICE_MULTIPLIER, RESEARCH_COSTS, TECH_TREE_META, type ItemCategory } from "@/lib/catalog";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BUILDING_DEFS, QUALITY_PRICE_MULTIPLIER, RESEARCH_COSTS, TECH_TREE_META, type ItemCategory, type SectorType } from "@/lib/catalog";
 import type { FullGameState } from "@/types/game";
 import { Store, FlaskConical, Coins, Clock, CheckCircle2, Lock } from "lucide-react";
 
@@ -13,7 +13,9 @@ interface Props {
 }
 
 export function RetailTab({ state, onRefresh, notify }: Props) {
-  const retailBuildings = state.buildings.filter((b) => b.building_type === "retail_store");
+  const retailBuildings = state.buildings.filter(
+    (b) => b.building_type === "tech_store" || b.building_type === "supermarket"
+  );
   const endProductsInInv = state.inventory.filter((i) => i.category === "end_product");
 
   const [selectedStoreId, setSelectedStoreId] = useState<number>(retailBuildings[0]?.id || 0);
@@ -218,6 +220,10 @@ export function RetailTab({ state, onRefresh, notify }: Props) {
 
 export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
   const [busy, setBusy] = useState(false);
+  const [sectorFilter, setSectorFilter] = useState<"all" | SectorType>("all");
+  const [lines, setLines] = useState<Array<{ x1: number; y1: number; x2: number; y2: number; unlocked: boolean }>>([]);
+  const treeRef = useRef<HTMLDivElement | null>(null);
+  const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   async function apiPost(body: Record<string, unknown>, msg: string) {
     setBusy(true);
@@ -241,26 +247,94 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
   const activeJob = state.researchJobs[0];
   const tiers: Array<{ cat: ItemCategory; title: string; subtitle: string }> = [
     { cat: "raw", title: "Tier 1 · Base Resources", subtitle: "Unlocked from start" },
-    { cat: "intermediate", title: "Tier 2 · Refining & Chem", subtitle: "Requires Tier 1" },
+    { cat: "intermediate", title: "Tier 2 · Refining & Food", subtitle: "Requires Tier 1" },
     { cat: "component", title: "Tier 3 · Components", subtitle: "Requires Tier 2" },
     { cat: "end_product", title: "Tier 4 · End Products", subtitle: "Requires Tier 3" },
   ];
 
-  function isItemUnlocked(slug: string, cat: ItemCategory): boolean {
-    if (cat === "raw") return true;
-    const it = state.items.find((x) => x.slug === slug);
-    if (!it) return false;
-    const prog = state.researchProgress.find((r) => r.item_id === it.id);
-    return Boolean(prog && prog.unlocked_quality >= 1);
-  }
+  const isItemUnlocked = useCallback(
+    (slug: string, cat: ItemCategory): boolean => {
+      if (cat === "raw") return true;
+      const it = state.items.find((x) => x.slug === slug);
+      if (!it) return false;
+      const prog = state.researchProgress.find((r) => r.item_id === it.id);
+      return Boolean(prog && prog.unlocked_quality >= 1);
+    },
+    [state.items, state.researchProgress]
+  );
+
+  const getItemSector = useCallback((item: { slug: string; building_type: string }): SectorType => {
+    if (TECH_TREE_META[item.slug]) return TECH_TREE_META[item.slug].sector;
+    return BUILDING_DEFS[item.building_type as keyof typeof BUILDING_DEFS]?.sector || "tech";
+  }, []);
+
+  const computeLines = useCallback(() => {
+    const container = treeRef.current;
+    if (!container) return;
+    const cRect = container.getBoundingClientRect();
+    const nextLines: Array<{ x1: number; y1: number; x2: number; y2: number; unlocked: boolean }> = [];
+
+    for (const item of state.items) {
+      const meta = TECH_TREE_META[item.slug];
+      if (!meta?.reqSlug) continue;
+      const fromEl = nodeRefs.current[meta.reqSlug];
+      const toEl = nodeRefs.current[item.slug];
+      if (!fromEl || !toEl) continue;
+
+      const fRect = fromEl.getBoundingClientRect();
+      const tRect = toEl.getBoundingClientRect();
+      nextLines.push({
+        x1: fRect.right - cRect.left,
+        y1: fRect.top + fRect.height / 2 - cRect.top,
+        x2: tRect.left - cRect.left,
+        y2: tRect.top + tRect.height / 2 - cRect.top,
+        unlocked: isItemUnlocked(item.slug, item.category),
+      });
+    }
+    setLines(nextLines);
+  }, [state.items, isItemUnlocked]);
+
+  useEffect(() => {
+    const id = setTimeout(computeLines, 40);
+    window.addEventListener("resize", computeLines);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener("resize", computeLines);
+    };
+  }, [computeLines, sectorFilter, state.researchProgress]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold text-zinc-100">Research & Technology Tree</h2>
-        <p className="text-xs text-zinc-400">
-          Unlock technologies tier-by-tier from left to right, then upgrade item Quality (Q1 → Q5) for higher retail value.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-zinc-100">Research & Technology Tree</h2>
+          <p className="text-xs text-zinc-400">
+            Unlock technologies across Energy & Metals, Food & Agriculture, and Semiconductors, then upgrade Quality (Q1 → Q5).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", "All Sectors"],
+              ["energy_metals", "Energy & Metals"],
+              ["food_agri", "Food & Agri"],
+              ["tech", "Semiconductors & Tech"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => setSectorFilter(id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition ${
+                sectorFilter === id
+                  ? "bg-zinc-100 border-zinc-100 text-zinc-950 font-semibold"
+                  : "bg-[#141417] border-zinc-800 text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {activeJob && (
@@ -269,13 +343,14 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
             <FlaskConical className="w-5 h-5 text-zinc-300" />
             <div>
               <div className="text-sm font-semibold text-zinc-100">
-                Active Research: {activeJob.target_quality === 1 ? `Unlock ${activeJob.item_name}` : `${activeJob.item_name} → Q${activeJob.target_quality}`}
+                Active Research:{" "}
+                {activeJob.target_quality === 1
+                  ? `Unlock ${activeJob.item_name}`
+                  : `${activeJob.item_name} → Q${activeJob.target_quality}`}
               </div>
               <div className="text-xs text-zinc-300 font-mono flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
-                {activeJob.end_time <= liveNow
-                  ? "Completed!"
-                  : `${activeJob.end_time - liveNow}s remaining`}
+                {activeJob.end_time <= liveNow ? "Completed!" : `${activeJob.end_time - liveNow}s remaining`}
               </div>
             </div>
           </div>
@@ -293,83 +368,111 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
         </div>
       )}
 
-      {/* 4-Column Visual Tech Tree */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {tiers.map((t) => {
-          const tierItems = state.items.filter((i) => i.category === t.cat);
-          return (
-            <div key={t.cat} className="rounded-xl border border-zinc-800 bg-[#141417] p-4 space-y-3">
-              <div>
-                <div className="text-sm font-semibold text-zinc-100">{t.title}</div>
-                <div className="text-[11px] text-zinc-400">{t.subtitle}</div>
-              </div>
+      {/* Visual Connected Tech Tree */}
+      <div className="overflow-x-auto pb-2">
+        <div ref={treeRef} className="relative min-w-[980px] grid grid-cols-4 gap-8">
+          <svg className="pointer-events-none absolute inset-0 w-full h-full z-0">
+            {lines.map((l, idx) => {
+              const mx = (l.x1 + l.x2) / 2;
+              return (
+                <path
+                  key={idx}
+                  d={`M ${l.x1} ${l.y1} C ${mx} ${l.y1}, ${mx} ${l.y2}, ${l.x2} ${l.y2}`}
+                  fill="none"
+                  stroke={l.unlocked ? "#34d399" : "#3f3f46"}
+                  strokeWidth={l.unlocked ? 2 : 1.5}
+                  strokeDasharray={l.unlocked ? undefined : "4 3"}
+                  opacity={l.unlocked ? 0.75 : 0.65}
+                />
+              );
+            })}
+          </svg>
 
-              <div className="space-y-2.5">
-                {tierItems.map((item) => {
-                  const unlocked = isItemUnlocked(item.slug, item.category);
-                  const meta = TECH_TREE_META[item.slug];
-                  const reqItem = meta?.reqSlug ? state.items.find((x) => x.slug === meta.reqSlug) : null;
-                  const reqMet = !reqItem || isItemUnlocked(reqItem.slug, reqItem.category);
-                  const unlockedQ = state.researchProgress.find((r) => r.item_id === item.id)?.unlocked_quality || 1;
-                  const nextQ = unlockedQ + 1;
-                  const qCfg = RESEARCH_COSTS[nextQ];
+          {tiers.map((t) => {
+            const tierItems = state.items.filter(
+              (i) => i.category === t.cat && (sectorFilter === "all" || getItemSector(i) === sectorFilter)
+            );
+            return (
+              <div key={t.cat} className="relative z-10 rounded-xl border border-zinc-800 bg-[#141417]/95 p-4 space-y-3">
+                <div>
+                  <div className="text-sm font-semibold text-zinc-100">{t.title}</div>
+                  <div className="text-[11px] text-zinc-400">{t.subtitle}</div>
+                </div>
 
-                  return (
-                    <div
-                      key={item.id}
-                      className={`p-3 rounded-lg border bg-[#0b0b0d] space-y-2 ${
-                        unlocked ? "border-zinc-700" : "border-zinc-800/70 opacity-75"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-zinc-100">{item.name}</span>
-                        {unlocked ? (
-                          <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-emerald-500/15 text-emerald-300">
-                            Q{unlockedQ}/5
-                          </span>
+                <div className="space-y-2.5">
+                  {tierItems.map((item) => {
+                    const unlocked = isItemUnlocked(item.slug, item.category);
+                    const meta = TECH_TREE_META[item.slug];
+                    const reqItem = meta?.reqSlug ? state.items.find((x) => x.slug === meta.reqSlug) : null;
+                    const reqMet = !reqItem || isItemUnlocked(reqItem.slug, reqItem.category);
+                    const unlockedQ =
+                      state.researchProgress.find((r) => r.item_id === item.id)?.unlocked_quality || 1;
+                    const nextQ = unlockedQ + 1;
+                    const qCfg = RESEARCH_COSTS[nextQ];
+
+                    return (
+                      <div
+                        key={item.id}
+                        ref={(el) => {
+                          nodeRefs.current[item.slug] = el;
+                        }}
+                        className={`p-3 rounded-lg border bg-[#0b0b0d] space-y-2 ${
+                          unlocked ? "border-zinc-700" : "border-zinc-800/70 opacity-80"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-zinc-100">{item.name}</span>
+                          {unlocked ? (
+                            <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-emerald-500/15 text-emerald-300">
+                              Q{unlockedQ}/5
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-400 flex items-center gap-1">
+                              <Lock className="w-2.5 h-2.5" /> Locked
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="text-[11px] text-zinc-400">
+                          {reqItem ? `Requires: ${reqItem.name}` : "Base Technology"}
+                        </div>
+
+                        {!unlocked && meta ? (
+                          <button
+                            disabled={busy || !reqMet || Boolean(activeJob)}
+                            onClick={() =>
+                              apiPost({ action: "unlock_tech", itemId: item.id }, `Unlocking ${item.name}!`)
+                            }
+                            className="w-full py-1.5 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs cursor-pointer"
+                          >
+                            Unlock · ${meta.unlockCost.toLocaleString("en-US")}
+                          </button>
+                        ) : item.category !== "raw" && unlockedQ < 5 && qCfg ? (
+                          <button
+                            disabled={busy || Boolean(activeJob)}
+                            onClick={() =>
+                              apiPost(
+                                { action: "start", itemId: item.id },
+                                `Started Q${nextQ} research for ${item.name}!`
+                              )
+                            }
+                            className="w-full py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:text-zinc-500 text-zinc-100 text-xs font-medium cursor-pointer"
+                          >
+                            Research Q{nextQ} · ${qCfg.cost.toLocaleString("en-US")}
+                          </button>
                         ) : (
-                          <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-400 flex items-center gap-1">
-                            <Lock className="w-2.5 h-2.5" /> Locked
-                          </span>
+                          <div className="text-[11px] font-mono text-zinc-500">
+                            {item.category === "raw" ? "Ready for extraction" : "Max Quality (Q5)"}
+                          </div>
                         )}
                       </div>
-
-                      <div className="text-[11px] text-zinc-400">
-                        {reqItem ? `Requires: ${reqItem.name}` : "Base Technology"}
-                      </div>
-
-                      {!unlocked && meta ? (
-                        <button
-                          disabled={busy || !reqMet || Boolean(activeJob)}
-                          onClick={() =>
-                            apiPost({ action: "unlock_tech", itemId: item.id }, `Unlocking ${item.name}!`)
-                          }
-                          className="w-full py-1.5 rounded-lg bg-zinc-100 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-semibold text-xs cursor-pointer"
-                        >
-                          Unlock · ${meta.unlockCost.toLocaleString("en-US")}
-                        </button>
-                      ) : item.category !== "raw" && unlockedQ < 5 && qCfg ? (
-                        <button
-                          disabled={busy || Boolean(activeJob)}
-                          onClick={() =>
-                            apiPost({ action: "start", itemId: item.id }, `Started Q${nextQ} research for ${item.name}!`)
-                          }
-                          className="w-full py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:text-zinc-500 text-zinc-100 text-xs font-medium cursor-pointer"
-                        >
-                          Research Q{nextQ} · ${qCfg.cost.toLocaleString("en-US")}
-                        </button>
-                      ) : (
-                        <div className="text-[11px] font-mono text-zinc-500">
-                          {item.category === "raw" ? "Ready for extraction" : "Max Quality (Q5)"}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </div>
   );

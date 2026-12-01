@@ -25,15 +25,24 @@ export async function POST(req: Request) {
       const building = db
         .prepare("SELECT id, building_type FROM buildings WHERE id = ? AND user_id = ?")
         .get(buildingId, userId) as { id: number; building_type: string } | undefined;
-      if (!building || building.building_type !== "retail_store") {
-        return NextResponse.json({ error: "Kein gültiger Tech-Store." }, { status: 400 });
+      if (!building || (building.building_type !== "tech_store" && building.building_type !== "supermarket")) {
+        return NextResponse.json({ error: "Not a valid retail store." }, { status: 400 });
       }
 
-      const item = db.prepare("SELECT id, category, name FROM items WHERE id = ?").get(itemId) as
-        | { id: number; category: string; name: string }
+      const item = db.prepare("SELECT id, slug, category, name FROM items WHERE id = ?").get(itemId) as
+        | { id: number; slug: string; category: string; name: string }
         | undefined;
       if (!item || item.category !== "end_product") {
-        return NextResponse.json({ error: "Nur Endprodukte können im Tech-Store verkauft werden." }, { status: 400 });
+        return NextResponse.json({ error: "Only end products can be sold in retail stores." }, { status: 400 });
+      }
+
+      const foodSlugs = new Set(["orange_juice", "pasteurized_milk", "artisan_bread", "gourmet_chocolate", "organic_meal_kit"]);
+      const isFood = foodSlugs.has(item.slug);
+      if (building.building_type === "supermarket" && !isFood) {
+        return NextResponse.json({ error: "Supermarkets only sell food & beverages!" }, { status: 400 });
+      }
+      if (building.building_type === "tech_store" && isFood) {
+        return NextResponse.json({ error: "Electronics Megastores only sell tech products!" }, { status: 400 });
       }
 
       const tx = db.transaction(() => {
