@@ -160,6 +160,7 @@ export interface FullGameState {
     cash: number;
     max_slots: number;
     specialization: string;
+    is_admin: boolean;
     created_at: number;
   };
   gameState: {

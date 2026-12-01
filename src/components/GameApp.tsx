@@ -10,6 +10,7 @@ import { RetailTab, ResearchTab } from "./RetailAndResearchTab";
 import { MarketTab, ContractsTab } from "./MarketAndContractsTab";
 import { InventoryTab, FinanceAndBotsTab } from "./InventoryAndBotsTab";
 import { CommunityTab } from "./CommunityTab";
+import { AdminTab } from "./AdminTab";
 import {
   Cpu,
   LayoutDashboard,
@@ -21,11 +22,12 @@ import {
   FlaskConical,
   Bot,
   Users,
+  ShieldCheck,
   LogOut,
   TrendingUp,
 } from "lucide-react";
 
-type TabId = "lobby" | "campus" | "research" | "inventory" | "retail" | "market" | "contracts" | "finance" | "community";
+type TabId = "lobby" | "campus" | "research" | "inventory" | "retail" | "market" | "contracts" | "finance" | "community" | "admin";
 
 export function GameApp() {
   const [state, setState] = useState<FullGameState | null>(null);
@@ -108,6 +110,9 @@ export function GameApp() {
     { id: "contracts", label: "NPC Contracts", icon: <FileCheck2 className="w-4 h-4" /> },
     { id: "finance", label: "Finance & Market", icon: <Bot className="w-4 h-4" /> },
     { id: "community", label: "Community", icon: <Users className="w-4 h-4" /> },
+    ...(state.user.is_admin
+      ? [{ id: "admin" as TabId, label: "Admin", icon: <ShieldCheck className="w-4 h-4 text-amber-400" /> }]
+      : []),
   ];
 
   return (
@@ -200,6 +205,7 @@ export function GameApp() {
         {tab === "contracts" && <ContractsTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "finance" && <FinanceAndBotsTab state={state} />}
         {tab === "community" && <CommunityTab state={state} onRefresh={fetchState} notify={notify} />}
+        {tab === "admin" && state.user.is_admin && <AdminTab state={state} onRefresh={fetchState} notify={notify} />}
       </main>
 
       {toast && (

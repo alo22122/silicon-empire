@@ -219,7 +219,7 @@ export async function GET() {
 
     return NextResponse.json({
       authenticated: true,
-      user,
+      user: { ...user, is_admin: user.username === "admin" },
       gameState,
       items,
       recipes,

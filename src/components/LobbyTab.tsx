@@ -21,7 +21,8 @@ export function LobbyTab({ state, liveNow, onNavigate, onRefresh, notify }: Lobb
   const pendingRetail = state.retailStock.reduce((s, r) => s + r.pending_revenue, 0);
 
   // Tutorial progress derived from live company state
-  const stepProd = state.productionJobs.length > 0 || state.inventory.length > 3;
+  const stepProd =
+    state.productionJobs.length > 0 || state.transactions.some((t) => t.type === "production");
   const stepTech = state.researchProgress.length > 0 || state.researchJobs.length > 0;
   const stepMarket = state.transactions.some((t) => t.type.startsWith("market_") || t.type === "npc_buy");
   const stepUpgrade = state.buildings.some((b) => b.level > 1 || Object.keys(b.upgrades || {}).length > 0);

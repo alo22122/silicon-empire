@@ -103,10 +103,19 @@ const RECIPES: Array<[string, number, Array<[string, number]>]> = [
 ];
 
 export function seedDatabase(db: DbClient) {
+  const now = Math.floor(Date.now() / 1000);
+
+  // Always ensure the permanent Admin account exists
+  const adminExists = db.prepare("SELECT id FROM users WHERE username = 'admin'").get();
+  if (!adminExists) {
+    db.prepare(`
+      INSERT INTO users (username, password_hash, company_name, cash, max_slots, is_bot, bot_specialty, created_at)
+      VALUES ('admin', ?, 'Oligarchia Admin HQ', 500000, 12, 0, 'tech', ?)
+    `).run(hashPassword("admin"), now);
+  }
+
   const itemCount = db.prepare("SELECT COUNT(*) as c FROM items").get() as { c: number };
   if (itemCount.c > 0) return;
-
-  const now = Math.floor(Date.now() / 1000);
 
   const insertItem = db.prepare(`
     INSERT INTO items (slug, name, category, base_npc_price, production_time_sec, building_type, unit_label, description)
