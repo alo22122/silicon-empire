@@ -26,9 +26,12 @@ export interface BuildingDef {
   name: string;
   tier: string;
   buildCost: number;
+  buildMaterials: Array<{ itemSlug: string; qty: number }>;
   description: string;
   upgrades: UpgradeDef[];
 }
+
+export const NPC_WHOLESALE_MULTIPLIER = 1.75; // +75% teurer als Basispreis
 
 export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
   power_plant: {
@@ -36,6 +39,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     name: "Kraftwerk",
     tier: "Tier 1 · Energie",
     buildCost: 12000,
+    buildMaterials: [{ itemSlug: "copper_ore", qty: 10 }, { itemSlug: "quartz_sand", qty: 10 }],
     description: "Erzeugt günstigen Industriestrom für alle Fabriken.",
     upgrades: [
       { id: "turbine_boost", name: "Hochdruck-Turbinen", description: "+15% Produktionsgeschwindigkeit pro Stufe", maxLevel: 3, baseCost: 8000, effectType: "speed", effectPerLevel: 0.15 },
@@ -48,6 +52,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     name: "Rohstoff-Mine",
     tier: "Tier 1 · Rohstoffe",
     buildCost: 14000,
+    buildMaterials: [{ itemSlug: "power", qty: 20 }, { itemSlug: "copper_ore", qty: 5 }],
     description: "Fördert Quarzsand, Kupfererz, Lithium und Seltene Erden.",
     upgrades: [
       { id: "deep_drill", name: "Tiefenbohrer", description: "+14% Fördergeschwindigkeit pro Stufe", maxLevel: 3, baseCost: 9500, effectType: "speed", effectPerLevel: 0.14 },
@@ -60,6 +65,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     name: "Ölbohrturm",
     tier: "Tier 1 · Rohstoffe",
     buildCost: 15000,
+    buildMaterials: [{ itemSlug: "power", qty: 25 }, { itemSlug: "copper_ore", qty: 10 }],
     description: "Fördert Rohöl als Basis für Kunststoffe und Gehäuse.",
     upgrades: [
       { id: "rotary_pump", name: "Hochleistungs-Pumpe", description: "+15% Fördergeschwindigkeit pro Stufe", maxLevel: 3, baseCost: 10000, effectType: "speed", effectPerLevel: 0.15 },
@@ -72,6 +78,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     name: "Raffinerie",
     tier: "Tier 2 · Veredelung",
     buildCost: 22000,
+    buildMaterials: [{ itemSlug: "quartz_sand", qty: 20 }, { itemSlug: "copper_ore", qty: 15 }, { itemSlug: "power", qty: 30 }],
     description: "Veredelt Quarzsand zu Reinem Silizium und Kupfererz zu Kupferdraht.",
     upgrades: [
       { id: "czochralski", name: "Czochralski-Ziehverfahren", description: "+14% Veredelungs-Tempo pro Stufe", maxLevel: 3, baseCost: 14000, effectType: "speed", effectPerLevel: 0.14 },
@@ -84,6 +91,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     name: "Chemiewerk",
     tier: "Tier 2 · Veredelung",
     buildCost: 24000,
+    buildMaterials: [{ itemSlug: "crude_oil", qty: 20 }, { itemSlug: "copper_wire", qty: 10 }, { itemSlug: "power", qty: 30 }],
     description: "Produziert Kunststoffe und hochreine Lithium-Zellen.",
     upgrades: [
       { id: "catalytic_cracker", name: "Katalytischer Cracker", description: "+14% Reaktions-Tempo pro Stufe", maxLevel: 3, baseCost: 15000, effectType: "speed", effectPerLevel: 0.14 },
@@ -96,6 +104,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     name: "Chip-Fabrik",
     tier: "Tier 3 · Bauteile",
     buildCost: 42000,
+    buildMaterials: [{ itemSlug: "pure_silicon", qty: 15 }, { itemSlug: "copper_wire", qty: 15 }, { itemSlug: "plastics", qty: 10 }, { itemSlug: "power", qty: 40 }],
     description: "Reinraum-Fertigung für Mikrochips (CPU) und Mainboards.",
     upgrades: [
       { id: "euv_litho", name: "EUV-Lithografie", description: "+16% Fertigungs-Tempo pro Stufe", maxLevel: 3, baseCost: 25000, effectType: "speed", effectPerLevel: 0.16 },
@@ -108,6 +117,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     name: "Komponentenwerk",
     tier: "Tier 3 · Bauteile",
     buildCost: 34000,
+    buildMaterials: [{ itemSlug: "plastics", qty: 15 }, { itemSlug: "copper_wire", qty: 15 }, { itemSlug: "power", qty: 35 }],
     description: "Fertigt OLED-Displays, Hochleistungs-Akkus und Gehäuse.",
     upgrades: [
       { id: "smt_robotics", name: "SMT-Bestückungsroboter", description: "+15% Taktzeit pro Stufe", maxLevel: 3, baseCost: 20000, effectType: "speed", effectPerLevel: 0.15 },
@@ -120,6 +130,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     name: "Montagehalle",
     tier: "Tier 4 · Endprodukte",
     buildCost: 52000,
+    buildMaterials: [{ itemSlug: "microchip", qty: 5 }, { itemSlug: "casing", qty: 10 }, { itemSlug: "copper_wire", qty: 15 }, { itemSlug: "power", qty: 40 }],
     description: "Endmontage von Smartphones, Laptops, KI-Servern und E-Auto-Steuergeräten.",
     upgrades: [
       { id: "kuka_line", name: "Vollautomatisierte Taktstraße", description: "+15% Montage-Tempo pro Stufe", maxLevel: 3, baseCost: 30000, effectType: "speed", effectPerLevel: 0.15 },
@@ -132,6 +143,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     name: "Tech-Store",
     tier: "Einzelhandel · B2C",
     buildCost: 28000,
+    buildMaterials: [{ itemSlug: "display", qty: 5 }, { itemSlug: "plastics", qty: 15 }, { itemSlug: "power", qty: 25 }],
     description: "Verkauft deine Endprodukte direkt an virtuelle Konsumenten.",
     upgrades: [
       { id: "storefront_mkt", name: "Schaufenster-Marketing", description: "+20% Verkaufsrate pro Stufe", maxLevel: 3, baseCost: 15000, effectType: "retail_rate", effectPerLevel: 0.20 },

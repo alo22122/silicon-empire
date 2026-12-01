@@ -264,7 +264,13 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(Object.keys(BUILDING_DEFS) as BuildingType[]).map((bt) => {
                 const def = BUILDING_DEFS[bt];
-                const canAfford = state.user.cash >= def.buildCost;
+                const matChecks = def.buildMaterials.map((m) => {
+                  const it = state.items.find((x) => x.slug === m.itemSlug);
+                  const avail = it ? getInvQty(it.id, 1) : 0;
+                  return { name: it?.name || m.itemSlug, qty: m.qty, avail, ok: avail >= m.qty };
+                });
+                const hasAllMats = matChecks.every((m) => m.ok);
+                const canAfford = state.user.cash >= def.buildCost && hasAllMats;
                 return (
                   <div key={bt} className="p-4 rounded-lg border border-slate-800 bg-[#0c1117] flex flex-col justify-between">
                     <div>
@@ -272,7 +278,17 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                         <span className="font-medium text-sm text-slate-100">{def.name}</span>
                         <span className="text-[10px] font-mono text-slate-400">{def.tier}</span>
                       </div>
-                      <p className="text-xs text-slate-400 mb-3">{def.description}</p>
+                      <p className="text-xs text-slate-400 mb-2">{def.description}</p>
+                      <div className="mb-3 space-y-0.5 text-[11px] font-mono">
+                        {matChecks.map((m) => (
+                          <div key={m.name} className="flex justify-between">
+                            <span className="text-slate-400">{m.name}:</span>
+                            <span className={m.ok ? "text-emerald-400" : "text-rose-400"}>
+                              {m.avail} / {m.qty}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                     <button
                       disabled={busy || !canAfford}

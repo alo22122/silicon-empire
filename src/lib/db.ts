@@ -1,17 +1,39 @@
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 import path from "path";
 import { seedDatabase } from "./seed";
 
+export type DbClient = DatabaseSync & {
+  transaction: <T>(fn: () => T) => () => T;
+};
+
 const DB_PATH = path.join(process.cwd(), "game.db");
 
-let globalDb: Database.Database | null = null;
+let globalDb: DbClient | null = null;
 
-export function getDb(): Database.Database {
+export function getDb(): DbClient {
   if (globalDb) return globalDb;
 
-  const db = new Database(DB_PATH);
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
+  const raw = new DatabaseSync(DB_PATH);
+  raw.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+
+  const db = raw as DbClient;
+  db.transaction = <T>(fn: () => T) => {
+    return () => {
+      db.exec("BEGIN");
+      try {
+        const res = fn();
+        db.exec("COMMIT");
+        return res;
+      } catch (err) {
+        try {
+          db.exec("ROLLBACK");
+        } catch {
+          // ignore rollback error
+        }
+        throw err;
+      }
+    };
+  };
 
   initSchema(db);
   seedDatabase(db);
@@ -20,7 +42,7 @@ export function getDb(): Database.Database {
   return db;
 }
 
-function initSchema(db: Database.Database) {
+function initSchema(db: DbClient) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

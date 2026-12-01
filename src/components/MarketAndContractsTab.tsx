@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { FullGameState, MarketOrderDto } from "@/types/game";
-import { ArrowLeftRight, FileCheck2, Trash2, Bot } from "lucide-react";
+import { NPC_WHOLESALE_MULTIPLIER } from "@/lib/catalog";
+import { ArrowLeftRight, FileCheck2, Trash2, Bot, ShoppingBag } from "lucide-react";
 
 interface Props {
   state: FullGameState;
@@ -269,6 +270,35 @@ export function MarketTab({ state, onRefresh, notify }: Props) {
               ? `Angebot einstellen ($${(formQty * formPrice).toFixed(0)})`
               : `Kaufgesuch hinterlegen ($${(formQty * formPrice).toFixed(0)})`}
           </button>
+
+          {/* NPC-Großhändler (Teurer Notfall-Sofortkauf) */}
+          <div className="pt-4 border-t border-slate-800 space-y-3">
+            <h4 className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+              <ShoppingBag className="w-3.5 h-3.5" /> NPC-Großhändler (+75 % Aufschlag)
+            </h4>
+            <p className="text-[11px] text-slate-400">
+              Unbegrenzter Sofortkauf (Q1), falls gerade kein Spieler oder Bot liefert.
+            </p>
+            {(() => {
+              const selItem = state.items.find((x) => x.id === formItemId) || state.items[0];
+              const npcUnitPrice = selItem ? Number((selItem.base_npc_price * NPC_WHOLESALE_MULTIPLIER).toFixed(2)) : 0;
+              return (
+                <button
+                  disabled={busy || !selItem}
+                  onClick={() =>
+                    apiPost(
+                      "/api/market",
+                      { action: "buy_npc", itemId: selItem.id, quantity: formQty },
+                      `${formQty}× ${selItem.name} vom NPC-Großhändler gekauft!`
+                    )
+                  }
+                  className="w-full py-2 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-200 text-xs font-medium cursor-pointer"
+                >
+                  {formQty}× {selItem?.name} sofort kaufen (${(npcUnitPrice * formQty).toFixed(0)})
+                </button>
+              );
+            })()}
+          </div>
         </div>
 
         {/* Order Book */}

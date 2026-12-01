@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getSessionUserId } from "@/lib/auth";
 import { BUILDING_DEFS, SLOT_EXPANSION_COSTS, type BuildingType } from "@/lib/catalog";
-import { addTransaction, getGameNow } from "@/lib/game-engine";
+import { addInventory, addTransaction, getGameNow } from "@/lib/game-engine";
 
 export async function POST(req: Request) {
   try {
@@ -45,6 +45,29 @@ export async function POST(req: Request) {
       ).c;
 
       const tx = db.transaction(() => {
+        for (const mat of def.buildMaterials) {
+          const itemRow = db.prepare("SELECT id, name FROM items WHERE slug = ?").get(mat.itemSlug) as
+            | { id: number; name: string }
+            | undefined;
+          if (!itemRow) continue;
+          const invRows = db
+            .prepare(
+              "SELECT quality, quantity FROM inventory WHERE user_id = ? AND item_id = ? AND quantity > 0 ORDER BY quality ASC"
+            )
+            .all(userId, itemRow.id) as Array<{ quality: number; quantity: number }>;
+          const totalAvail = invRows.reduce((s, r) => s + r.quantity, 0);
+          if (totalAvail < mat.qty) {
+            throw new Error(`Baumaterial fehlt: ${mat.qty}× ${itemRow.name} (${totalAvail} im Lager).`);
+          }
+          let rem = mat.qty;
+          for (const row of invRows) {
+            if (rem <= 0) break;
+            const take = Math.min(rem, row.quantity);
+            addInventory(db, userId, itemRow.id, row.quality, -take);
+            rem -= take;
+          }
+        }
+
         db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(def.buildCost, userId);
         db.prepare(
           "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, ?, ?, 1, ?, '{}')"

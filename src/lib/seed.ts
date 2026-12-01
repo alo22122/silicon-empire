@@ -1,4 +1,4 @@
-import type Database from "better-sqlite3";
+import type { DbClient } from "./db";
 import { hashPassword } from "./auth";
 
 interface SeedItem {
@@ -62,7 +62,7 @@ const RECIPES: Array<[string, number, Array<[string, number]>]> = [
   ["ev_ecu", 3, [["mainboard", 3], ["microchip", 3], ["plastics", 6], ["rare_earths", 3], ["power", 25]]],
 ];
 
-export function seedDatabase(db: Database.Database) {
+export function seedDatabase(db: DbClient) {
   const itemCount = db.prepare("SELECT COUNT(*) as c FROM items").get() as { c: number };
   if (itemCount.c > 0) return;
 

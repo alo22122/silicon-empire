@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getSessionUserId } from "@/lib/auth";
 import { addInventory, addTransaction, getGameNow } from "@/lib/game-engine";
+import { NPC_WHOLESALE_MULTIPLIER } from "@/lib/catalog";
 
 export async function POST(req: Request) {
   try {
@@ -149,6 +150,30 @@ export async function POST(req: Request) {
       });
       tx();
       return NextResponse.json({ ok: true });
+    }
+
+    if (action === "buy_npc") {
+      const itemId = Number(body.itemId);
+      const quantity = Math.max(1, Math.floor(Number(body.quantity || 1)));
+      const item = db.prepare("SELECT id, name, base_npc_price FROM items WHERE id = ?").get(itemId) as
+        | { id: number; name: string; base_npc_price: number }
+        | undefined;
+      if (!item) return NextResponse.json({ error: "Item nicht gefunden." }, { status: 404 });
+
+      const unitPrice = Number((item.base_npc_price * NPC_WHOLESALE_MULTIPLIER).toFixed(2));
+      const totalCost = unitPrice * quantity;
+      const user = db.prepare("SELECT cash FROM users WHERE id = ?").get(userId) as { cash: number };
+      if (user.cash < totalCost) {
+        return NextResponse.json({ error: `Nicht genug Kapital ($${totalCost.toLocaleString("de-DE")} benötigt).` }, { status: 400 });
+      }
+
+      const tx = db.transaction(() => {
+        db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(totalCost, userId);
+        addInventory(db, userId, item.id, 1, quantity);
+        addTransaction(db, userId, "npc_buy", -totalCost, `NPC-Großhändler: ${quantity}× ${item.name} (Q1) à $${unitPrice}`, gameNow);
+      });
+      tx();
+      return NextResponse.json({ ok: true, totalCost });
     }
 
     return NextResponse.json({ error: "Unbekannte Aktion." }, { status: 400 });

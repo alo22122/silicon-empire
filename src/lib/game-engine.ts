@@ -1,4 +1,4 @@
-import type Database from "better-sqlite3";
+import type { DbClient } from "./db";
 import {
   BUILDING_DEFS,
   DAILY_EVENTS,
@@ -15,7 +15,7 @@ export interface GameStateSnapshot {
   eventStartedAt: number;
 }
 
-export function getGameState(db: Database.Database): GameStateSnapshot {
+export function getGameState(db: DbClient): GameStateSnapshot {
   const rows = db.prepare("SELECT key, value FROM game_state").all() as Array<{ key: string; value: string }>;
   const map: Record<string, string> = {};
   for (const r of rows) map[r.key] = r.value;
@@ -31,12 +31,12 @@ export function getGameState(db: Database.Database): GameStateSnapshot {
   return { gameNow, timeOffsetSec, speedMode, activeEvent, eventStartedAt };
 }
 
-export function getGameNow(db: Database.Database): number {
+export function getGameNow(db: DbClient): number {
   return getGameState(db).gameNow;
 }
 
 export function addTransaction(
-  db: Database.Database,
+  db: DbClient,
   userId: number,
   type: string,
   amount: number,
@@ -50,7 +50,7 @@ export function addTransaction(
 }
 
 export function addInventory(
-  db: Database.Database,
+  db: DbClient,
   userId: number,
   itemId: number,
   quality: number,
@@ -107,7 +107,7 @@ export interface BuildingBonuses {
 }
 
 export function computeBuildingBonuses(
-  db: Database.Database,
+  db: DbClient,
   userId: number,
   building: BuildingRow,
   activeEvent?: DailyEventDef
@@ -175,7 +175,7 @@ export function computeBuildingBonuses(
   };
 }
 
-export function recalculateRetailStores(db: Database.Database, userId: number) {
+export function recalculateRetailStores(db: DbClient, userId: number) {
   const state = getGameState(db);
   const { gameNow, speedMode, activeEvent } = state;
 
@@ -267,7 +267,7 @@ export function recalculateRetailStores(db: Database.Database, userId: number) {
   }
 }
 
-export function advanceGameTime(db: Database.Database, addSeconds: number) {
+export function advanceGameTime(db: DbClient, addSeconds: number) {
   const state = getGameState(db);
   const newOffset = state.timeOffsetSec + addSeconds;
   const newGameNow = Math.floor(Date.now() / 1000) + newOffset;
@@ -292,7 +292,7 @@ export function advanceGameTime(db: Database.Database, addSeconds: number) {
   }
 }
 
-export function ensureActiveNpcContracts(db: Database.Database, gameNow: number) {
+export function ensureActiveNpcContracts(db: DbClient, gameNow: number) {
   const activeCount = (db.prepare("SELECT COUNT(*) as c FROM npc_contracts WHERE status = 'active'").get() as { c: number }).c;
   if (activeCount >= 4) return;
 
@@ -334,7 +334,7 @@ export function ensureActiveNpcContracts(db: Database.Database, gameNow: number)
   }
 }
 
-export function runBotTick(db: Database.Database): string[] {
+export function runBotTick(db: DbClient): string[] {
   const state = getGameState(db);
   const { gameNow, activeEvent } = state;
   const logs: string[] = [];
