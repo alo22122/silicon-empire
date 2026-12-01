@@ -67,7 +67,7 @@ export function LobbyTab({ state, liveNow, onNavigate }: LobbyTabProps) {
             Executive Onboarding Tutorial ({doneCount}/4 completed)
           </h2>
           <p className="text-xs text-zinc-400">
-            New to Apex Syndicate? Complete these 4 core steps to launch your supply chain:
+            New to Oligarchia? Complete these 4 core steps to launch your supply chain:
           </p>
         </div>
 
