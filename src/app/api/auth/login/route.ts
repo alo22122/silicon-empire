@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       .get(username) as { id: number; password_hash: string; is_bot: number } | undefined;
 
     if (!user || user.is_bot === 1 || !verifyPassword(password, user.password_hash)) {
-      return NextResponse.json({ error: "Ungültiger Benutzername oder Passwort." }, { status: 401 });
+      return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
     }
 
     const token = signSessionToken(user.id);

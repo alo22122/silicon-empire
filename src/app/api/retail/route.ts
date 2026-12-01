@@ -6,7 +6,7 @@ import { addInventory, addTransaction, getGameNow, recalculateRetailStores } fro
 export async function POST(req: Request) {
   try {
     const userId = await getSessionUserId();
-    if (!userId) return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    if (!userId) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
 
     const body = await req.json();
     const action = body.action as string;
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
       const stockId = Number(body.stockId);
       const sellPrice = Math.max(1, Number(body.sellPrice || 1));
       const row = db.prepare("SELECT id FROM retail_stock WHERE id = ? AND user_id = ?").get(stockId, userId);
-      if (!row) return NextResponse.json({ error: "Bestand nicht gefunden." }, { status: 404 });
+      if (!row) return NextResponse.json({ error: "Retail stock not found." }, { status: 404 });
 
       db.prepare("UPDATE retail_stock SET sell_price = ?, last_calculated_at = ? WHERE id = ?").run(
         sellPrice,
@@ -90,22 +90,22 @@ export async function POST(req: Request) {
         )
         .get(stockId, userId) as { id: number; pending_revenue: number; item_name: string } | undefined;
 
-      if (!row) return NextResponse.json({ error: "Bestand nicht gefunden." }, { status: 404 });
+      if (!row) return NextResponse.json({ error: "Retail stock not found." }, { status: 404 });
       if (row.pending_revenue <= 0) {
-        return NextResponse.json({ error: "Noch keine Einnahmen zum Abholen vorhanden." }, { status: 400 });
+        return NextResponse.json({ error: "No pending revenue to collect yet." }, { status: 400 });
       }
 
       const rev = Math.round(row.pending_revenue * 100) / 100;
       const tx = db.transaction(() => {
         db.prepare("UPDATE users SET cash = cash + ? WHERE id = ?").run(rev, userId);
         db.prepare("UPDATE retail_stock SET pending_revenue = 0 WHERE id = ?").run(row.id);
-        addTransaction(db, userId, "retail_sale", rev, `Tech-Store Umsatz: ${row.item_name}`, gameNow);
+        addTransaction(db, userId, "retail_sale", rev, `Store Revenue: ${row.item_name}`, gameNow);
       });
       tx();
       return NextResponse.json({ ok: true, collected: rev });
     }
 
-    return NextResponse.json({ error: "Unbekannte Aktion." }, { status: 400 });
+    return NextResponse.json({ error: "Unknown action." }, { status: 400 });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }

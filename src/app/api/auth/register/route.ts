@@ -12,7 +12,7 @@ export async function POST(req: Request) {
 
     if (username.length < 3 || password.length < 4 || companyName.length < 2) {
       return NextResponse.json(
-        { error: "Benutzername (min. 3), Passwort (min. 4) und Firmenname (min. 2) erforderlich." },
+        { error: "Username (min 3), password (min 4), and company name (min 2) required." },
         { status: 400 }
       );
     }
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     const db = getDb();
     const existing = db.prepare("SELECT id FROM users WHERE username = ?").get(username);
     if (existing) {
-      return NextResponse.json({ error: "Benutzername existiert bereits." }, { status: 409 });
+      return NextResponse.json({ error: "Username already taken." }, { status: 409 });
     }
 
     const now = getGameNow(db);
@@ -35,10 +35,10 @@ export async function POST(req: Request) {
       const userId = Number(res.lastInsertRowid);
 
       db.prepare(
-        "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, 'power_plant', 'Kraftwerk #1', 1, 0, '{}')"
+        "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, 'power_plant', 'Power Plant #1', 1, 0, '{}')"
       ).run(userId);
       db.prepare(
-        "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, 'mine', 'Rohstoff-Mine #1', 1, 1, '{}')"
+        "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, 'mine', 'Ore & Mineral Mine #1', 1, 1, '{}')"
       ).run(userId);
 
       const starterItems = [
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
         if (row) addInventory(db, userId, row.id, 1, s.qty);
       }
 
-      addTransaction(db, userId, "seed", 75000, `Gründungskapital von ${companyName}`, now);
+      addTransaction(db, userId, "seed", 75000, `Starting Capital — ${companyName}`, now);
       return userId;
     });
 

@@ -6,7 +6,7 @@ import { addInventory, addTransaction, ensureActiveNpcContracts, getGameState } 
 export async function POST(req: Request) {
   try {
     const userId = await getSessionUserId();
-    if (!userId) return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    if (!userId) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
 
     const body = await req.json();
     const contractId = Number(body.contractId);
@@ -36,11 +36,11 @@ export async function POST(req: Request) {
       | undefined;
 
     if (!contract) {
-      return NextResponse.json({ error: "Ausschreibung nicht mehr aktiv." }, { status: 404 });
+      return NextResponse.json({ error: "Contract is no longer active." }, { status: 404 });
     }
     if (gameNow > contract.expires_at) {
       db.prepare("UPDATE npc_contracts SET status = 'expired' WHERE id = ?").run(contract.id);
-      return NextResponse.json({ error: "Frist für diesen Auftrag ist abgelaufen." }, { status: 400 });
+      return NextResponse.json({ error: "Contract deadline has expired." }, { status: 400 });
     }
 
     const invRows = db
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     const totalAvail = invRows.reduce((s, r) => s + r.quantity, 0);
     if (totalAvail < contract.quantity_required) {
       return NextResponse.json(
-        { error: `Nicht genug ${contract.item_name} (Q${contract.min_quality}+): ${totalAvail}/${contract.quantity_required}.` },
+        { error: `Not enough ${contract.item_name} (Q${contract.min_quality}+): ${totalAvail}/${contract.quantity_required}.` },
         { status: 400 }
       );
     }
@@ -82,7 +82,7 @@ export async function POST(req: Request) {
         userId,
         "npc_contract",
         finalReward,
-        `NPC-Auftrag erfüllt: ${contract.title} (${contract.client_name})`,
+        `NPC Contract delivered: ${contract.title} (${contract.client_name})`,
         gameNow
       );
       ensureActiveNpcContracts(db, gameNow);

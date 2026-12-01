@@ -7,7 +7,7 @@ import { QUALITY_TIME_MULTIPLIER } from "@/lib/catalog";
 export async function POST(req: Request) {
   try {
     const userId = await getSessionUserId();
-    if (!userId) return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    if (!userId) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
 
     const body = await req.json();
     const action = body.action as string;
@@ -24,10 +24,10 @@ export async function POST(req: Request) {
       const building = db
         .prepare("SELECT * FROM buildings WHERE id = ? AND user_id = ?")
         .get(buildingId, userId) as BuildingRow | undefined;
-      if (!building) return NextResponse.json({ error: "Gebäude nicht gefunden." }, { status: 404 });
+      if (!building) return NextResponse.json({ error: "Building not found." }, { status: 404 });
 
       const activeJob = db.prepare("SELECT id FROM production_jobs WHERE building_id = ?").get(buildingId);
-      if (activeJob) return NextResponse.json({ error: "Dieses Gebäude produziert bereits." }, { status: 400 });
+      if (activeJob) return NextResponse.json({ error: "This facility is already producing." }, { status: 400 });
 
       const item = db.prepare("SELECT * FROM items WHERE id = ?").get(itemId) as
         | { id: number; slug: string; name: string; category: string; building_type: string; production_time_sec: number }
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
 
           const totalAvail = invRows.reduce((s, x) => s + x.quantity, 0);
           if (totalAvail < inp.qty) {
-            throw new Error(`Nicht genug ${inp.name} (Q${inp.minQuality}+): ${totalAvail}/${inp.qty} vorhanden.`);
+            throw new Error(`Not enough ${inp.name} (Q${inp.minQuality}+): ${totalAvail}/${inp.qty} in stock.`);
           }
 
           let rem = inp.qty;
@@ -140,9 +140,9 @@ export async function POST(req: Request) {
         | { id: number; item_id: number; quality: number; quantity: number; end_time: number }
         | undefined;
 
-      if (!job) return NextResponse.json({ error: "Auftrag nicht gefunden." }, { status: 404 });
+      if (!job) return NextResponse.json({ error: "Production job not found." }, { status: 404 });
       if (gameNow < job.end_time) {
-        return NextResponse.json({ error: "Produktion ist noch nicht abgeschlossen." }, { status: 400 });
+        return NextResponse.json({ error: "Production is not finished yet." }, { status: 400 });
       }
 
       const tx = db.transaction(() => {
@@ -154,7 +154,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    return NextResponse.json({ error: "Unbekannte Aktion." }, { status: 400 });
+    return NextResponse.json({ error: "Unknown action." }, { status: 400 });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }

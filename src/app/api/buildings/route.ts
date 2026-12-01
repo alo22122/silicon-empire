@@ -7,7 +7,7 @@ import { addInventory, addTransaction, getGameNow } from "@/lib/game-engine";
 export async function POST(req: Request) {
   try {
     const userId = await getSessionUserId();
-    if (!userId) return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    if (!userId) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
 
     const body = await req.json();
     const action = body.action as string;
@@ -24,18 +24,18 @@ export async function POST(req: Request) {
       const buildingType = body.buildingType as BuildingType;
       const slotIndex = Number(body.slotIndex);
       const def = BUILDING_DEFS[buildingType];
-      if (!def) return NextResponse.json({ error: "Unbekannter Gebäudetyp." }, { status: 400 });
+      if (!def) return NextResponse.json({ error: "Unknown building type." }, { status: 400 });
       if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= user.max_slots) {
-        return NextResponse.json({ error: "Ungültiger Bauplatz." }, { status: 400 });
+        return NextResponse.json({ error: "Invalid plot index." }, { status: 400 });
       }
 
       const occupied = db
         .prepare("SELECT id FROM buildings WHERE user_id = ? AND slot_index = ?")
         .get(userId, slotIndex);
-      if (occupied) return NextResponse.json({ error: "Bauplatz bereits belegt." }, { status: 400 });
+      if (occupied) return NextResponse.json({ error: "Plot already occupied." }, { status: 400 });
 
       if (user.cash < def.buildCost) {
-        return NextResponse.json({ error: `Nicht genug Kapital ($${def.buildCost.toLocaleString()} benötigt).` }, { status: 400 });
+        return NextResponse.json({ error: `Insufficient funds ($${def.buildCost.toLocaleString()} needed).` }, { status: 400 });
       }
 
       const countSame = (
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
             .all(userId, itemRow.id) as Array<{ quality: number; quantity: number }>;
           const totalAvail = invRows.reduce((s, r) => s + r.quantity, 0);
           if (totalAvail < mat.qty) {
-            throw new Error(`Baumaterial fehlt: ${mat.qty}× ${itemRow.name} (${totalAvail} im Lager).`);
+            throw new Error(`Missing construction material: ${mat.qty}× ${itemRow.name} (${totalAvail} in stock).`);
           }
           let rem = mat.qty;
           for (const row of invRows) {
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
         db.prepare(
           "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, ?, ?, 1, ?, '{}')"
         ).run(userId, buildingType, `${def.name} #${countSame + 1}`, slotIndex);
-        addTransaction(db, userId, "build", -def.buildCost, `Neubau: ${def.name} #${countSame + 1}`, gameNow);
+        addTransaction(db, userId, "build", -def.buildCost, `Constructed: ${def.name} #${countSame + 1}`, gameNow);
       });
       tx();
       return NextResponse.json({ ok: true });
@@ -83,19 +83,19 @@ export async function POST(req: Request) {
       const b = db.prepare("SELECT * FROM buildings WHERE id = ? AND user_id = ?").get(buildingId, userId) as
         | { id: number; building_type: BuildingType; name: string; level: number }
         | undefined;
-      if (!b) return NextResponse.json({ error: "Gebäude nicht gefunden." }, { status: 404 });
-      if (b.level >= 5) return NextResponse.json({ error: "Maximales Gebäude-Level (5) erreicht." }, { status: 400 });
+      if (!b) return NextResponse.json({ error: "Building not found." }, { status: 404 });
+      if (b.level >= 5) return NextResponse.json({ error: "Maximum building level (5) reached." }, { status: 400 });
 
       const def = BUILDING_DEFS[b.building_type];
       const cost = Math.round(def.buildCost * (0.75 * b.level));
       if (user.cash < cost) {
-        return NextResponse.json({ error: `Nicht genug Kapital ($${cost.toLocaleString()} benötigt).` }, { status: 400 });
+        return NextResponse.json({ error: `Insufficient funds ($${cost.toLocaleString()} needed).` }, { status: 400 });
       }
 
       const tx = db.transaction(() => {
         db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(cost, userId);
         db.prepare("UPDATE buildings SET level = level + 1 WHERE id = ?").run(buildingId);
-        addTransaction(db, userId, "upgrade", -cost, `Ausbau ${b.name} auf Level ${b.level + 1}`, gameNow);
+        addTransaction(db, userId, "upgrade", -cost, `Upgraded ${b.name} to Level ${b.level + 1}`, gameNow);
       });
       tx();
       return NextResponse.json({ ok: true });
@@ -107,28 +107,28 @@ export async function POST(req: Request) {
       const b = db.prepare("SELECT * FROM buildings WHERE id = ? AND user_id = ?").get(buildingId, userId) as
         | { id: number; building_type: BuildingType; name: string; upgrades_json: string }
         | undefined;
-      if (!b) return NextResponse.json({ error: "Gebäude nicht gefunden." }, { status: 404 });
+      if (!b) return NextResponse.json({ error: "Building not found." }, { status: 404 });
 
       const def = BUILDING_DEFS[b.building_type];
       const upg = def.upgrades.find((u) => u.id === upgradeId);
-      if (!upg) return NextResponse.json({ error: "Upgrade nicht gefunden." }, { status: 400 });
+      if (!upg) return NextResponse.json({ error: "Upgrade not found." }, { status: 400 });
 
       const map: Record<string, number> = JSON.parse(b.upgrades_json || "{}");
       const currentLvl = map[upgradeId] || 0;
       if (currentLvl >= upg.maxLevel) {
-        return NextResponse.json({ error: "Upgrade bereits auf Maximalstufe." }, { status: 400 });
+        return NextResponse.json({ error: "Upgrade already at max level." }, { status: 400 });
       }
 
       const cost = Math.round(upg.baseCost * (currentLvl + 1));
       if (user.cash < cost) {
-        return NextResponse.json({ error: `Nicht genug Kapital ($${cost.toLocaleString()} benötigt).` }, { status: 400 });
+        return NextResponse.json({ error: `Insufficient funds ($${cost.toLocaleString()} needed).` }, { status: 400 });
       }
 
       map[upgradeId] = currentLvl + 1;
       const tx = db.transaction(() => {
         db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(cost, userId);
         db.prepare("UPDATE buildings SET upgrades_json = ? WHERE id = ?").run(JSON.stringify(map), buildingId);
-        addTransaction(db, userId, "upgrade", -cost, `Modul ${upg.name} (Stufe ${currentLvl + 1}) in ${b.name}`, gameNow);
+        addTransaction(db, userId, "upgrade", -cost, `Module ${upg.name} (Level ${currentLvl + 1}) in ${b.name}`, gameNow);
       });
       tx();
       return NextResponse.json({ ok: true });
@@ -136,23 +136,23 @@ export async function POST(req: Request) {
 
     if (action === "expand_slot") {
       if (user.max_slots >= 12) {
-        return NextResponse.json({ error: "Maximale Bauplatz-Anzahl (12) erreicht." }, { status: 400 });
+        return NextResponse.json({ error: "Maximum plot limit (12) reached." }, { status: 400 });
       }
       const nextSlot = user.max_slots + 1;
       const cost = SLOT_EXPANSION_COSTS[nextSlot] || 100000;
       if (user.cash < cost) {
-        return NextResponse.json({ error: `Nicht genug Kapital ($${cost.toLocaleString()} benötigt).` }, { status: 400 });
+        return NextResponse.json({ error: `Insufficient funds ($${cost.toLocaleString()} needed).` }, { status: 400 });
       }
 
       const tx = db.transaction(() => {
         db.prepare("UPDATE users SET cash = cash - ?, max_slots = ? WHERE id = ?").run(cost, nextSlot, userId);
-        addTransaction(db, userId, "expand", -cost, `Firmengelände auf ${nextSlot} Bauplätze erweitert`, gameNow);
+        addTransaction(db, userId, "expand", -cost, `Expanded campus to ${nextSlot} plots`, gameNow);
       });
       tx();
       return NextResponse.json({ ok: true });
     }
 
-    return NextResponse.json({ error: "Unbekannte Aktion." }, { status: 400 });
+    return NextResponse.json({ error: "Unknown action." }, { status: 400 });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }

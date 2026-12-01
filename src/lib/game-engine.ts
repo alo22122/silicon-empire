@@ -63,7 +63,7 @@ export function addInventory(
   if (existing) {
     const nextQty = existing.quantity + delta;
     if (nextQty < 0) {
-      throw new Error("Nicht genügend Bestand im Lager.");
+      throw new Error("Insufficient inventory in warehouse.");
     }
     if (nextQty === 0) {
       db.prepare("DELETE FROM inventory WHERE id = ?").run(existing.id);
@@ -72,7 +72,7 @@ export function addInventory(
     }
   } else {
     if (delta < 0) {
-      throw new Error("Nicht genügend Bestand im Lager.");
+      throw new Error("Insufficient inventory in warehouse.");
     }
     if (delta > 0) {
       db.prepare("INSERT INTO inventory (user_id, item_id, quality, quantity) VALUES (?, ?, ?, ?)").run(
@@ -323,7 +323,7 @@ export function ensureActiveNpcContracts(db: DbClient, gameNow: number) {
     const reward = Math.round(qty * prod.base_npc_price * qMult * 1.28);
     const client = clients[Math.floor(Math.random() * clients.length)];
     insert.run(
-      `Großauftrag: ${prod.name}`,
+      `Bulk Order: ${prod.name}`,
       client,
       prod.id,
       minQ,
@@ -383,7 +383,7 @@ export function runBotTick(db: DbClient): string[] {
         if (bot.cash >= total) {
           db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(total, bot.id);
           db.prepare("UPDATE users SET cash = cash + ? WHERE id = ?").run(total, ord.user_id);
-          addTransaction(db, ord.user_id, "market_sell", total, `${bot.company_name} kaufte ${buyQty}x ${ord.item_name} (Q${ord.quality})`, gameNow);
+          addTransaction(db, ord.user_id, "market_sell", total, `${bot.company_name} purchased ${buyQty}x ${ord.item_name} (Q${ord.quality})`, gameNow);
 
           const rem = ord.quantity_remaining - buyQty;
           if (rem <= 0) {
@@ -392,7 +392,7 @@ export function runBotTick(db: DbClient): string[] {
             db.prepare("UPDATE market_orders SET quantity_remaining = ? WHERE id = ?").run(rem, ord.id);
           }
           bot.cash -= total;
-          logs.push(`${bot.company_name} kaufte ${buyQty}x ${ord.item_name} für $${total.toFixed(0)}`);
+          logs.push(`${bot.company_name} purchased ${buyQty}x ${ord.item_name} for $${total.toFixed(0)}`);
         }
       }
     }
@@ -416,7 +416,7 @@ export function runBotTick(db: DbClient): string[] {
           db.prepare(
             "INSERT INTO market_orders (user_id, order_type, item_id, quality, quantity_remaining, price_per_unit, escrow_cash, created_at) VALUES (?, 'sell', ?, 1, ?, ?, 0, ?)"
           ).run(bot.id, it.id, qty, price, gameNow);
-          logs.push(`${bot.company_name} stellte ${qty}x ${it.name} zu $${price} ein`);
+          logs.push(`${bot.company_name} listed ${qty}x ${it.name} at $${price} `);
         } else if (existing.quantity_remaining < 40) {
           const addQty = 100;
           db.prepare("UPDATE market_orders SET quantity_remaining = quantity_remaining + ?, price_per_unit = ? WHERE id = ?").run(
@@ -424,7 +424,7 @@ export function runBotTick(db: DbClient): string[] {
             price,
             existing.id
           );
-          logs.push(`${bot.company_name} stockte ${it.name} um +${addQty} auf`);
+          logs.push(`${bot.company_name} restocked ${it.name} by +${addQty} `);
         }
       }
     } else {
@@ -439,7 +439,7 @@ export function runBotTick(db: DbClient): string[] {
           db.prepare(
             "INSERT INTO market_orders (user_id, order_type, item_id, quality, quantity_remaining, price_per_unit, escrow_cash, created_at) VALUES (?, 'buy', ?, 1, ?, ?, ?, ?)"
           ).run(bot.id, it.id, qty, price, qty * price, gameNow);
-          logs.push(`${bot.company_name} sucht ${qty}x ${it.name} zu $${price}`);
+          logs.push(`${bot.company_name} wants ${qty}x ${it.name} at $${price}`);
         }
       }
     }
