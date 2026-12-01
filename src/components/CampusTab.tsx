@@ -3,11 +3,13 @@
 import { useState } from "react";
 import {
   BUILDING_DEFS,
+  POWER_PLANT_CONFIG,
   QUALITY_TIME_MULTIPLIER,
   SLOT_EXPANSION_COSTS,
   type BuildingType,
 } from "@/lib/catalog";
 import type { BuildingDto, FullGameState, ItemDto } from "@/types/game";
+import { FacilityVisual } from "./FacilityVisual";
 import {
   Plus,
   Wrench,
@@ -17,6 +19,8 @@ import {
   ArrowUpCircle,
   Sparkles,
   Lock,
+  Zap,
+  Pause,
 } from "lucide-react";
 
 interface CampusTabProps {
@@ -150,6 +154,14 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
           }
 
           const def = BUILDING_DEFS[b.building_type];
+          const powerCfg = POWER_PLANT_CONFIG[b.building_type];
+          const isPowerPlant = Boolean(powerCfg);
+          const isPowerRunning = Boolean(
+            isPowerPlant &&
+              b.powerState?.active !== false &&
+              !b.powerState?.statusMsg?.startsWith("Out of") &&
+              !b.powerState?.statusMsg?.startsWith("Waiting")
+          );
           const job = state.productionJobs.find((j) => j.building_id === b.id);
           const remaining = job ? Math.max(0, job.end_time - liveNow) : 0;
           const totalDur = job ? Math.max(1, job.end_time - job.start_time) : 1;
@@ -160,29 +172,33 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
           return (
             <div
               key={b.id}
-              className="rounded-xl border border-zinc-800 bg-[#141417] p-5 flex flex-col justify-between min-h-[210px]"
+              className="rounded-xl border border-zinc-800 bg-[#141417] p-5 flex flex-col justify-between min-h-[225px]"
             >
               <div>
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-zinc-100 text-sm">{b.name}</h3>
-                      <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-300">
-                        Lvl {b.level}/5
-                      </span>
+                <div className="flex items-start gap-3 mb-3">
+                  <FacilityVisual type={b.building_type} active={isPowerPlant ? isPowerRunning : Boolean(job)} />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h3 className="font-semibold text-zinc-100 text-sm">{b.name}</h3>
+                          <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 text-zinc-300">
+                            Lvl {b.level}/5
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-zinc-400 mt-0.5">{def?.tier}</p>
+                      </div>
+                      <button
+                        onClick={() => setSelectedBuilding(b)}
+                        className="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-[11px] font-medium flex items-center gap-1 transition cursor-pointer shrink-0"
+                      >
+                        <Wrench className="w-3 h-3" /> Upgrade
+                      </button>
                     </div>
-                    <p className="text-[11px] text-zinc-400">{def?.tier}</p>
                   </div>
-
-                  <button
-                    onClick={() => setSelectedBuilding(b)}
-                    className="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-[11px] font-medium flex items-center gap-1 transition cursor-pointer"
-                  >
-                    <Wrench className="w-3 h-3" /> Upgrade
-                  </button>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 mb-4">
+                <div className="flex flex-wrap gap-1.5 mb-3">
                   <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 text-[10px] font-mono tabular-nums">
                     Speed {(b.bonuses.totalSpeedMultiplier * 100).toFixed(0)}%
                   </span>
@@ -199,12 +215,44 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 </div>
               </div>
 
-              {b.building_type === "tech_store" || b.building_type === "supermarket" ? (
+              {isPowerPlant && powerCfg ? (
+                <div className="pt-3 border-t border-zinc-800/80 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className={`font-mono flex items-center gap-1 ${isPowerRunning ? "text-emerald-400" : "text-amber-400"}`}>
+                      <Zap className="w-3.5 h-3.5" />
+                      {b.powerState?.statusMsg || "Active · Generating"}
+                    </span>
+                    <span className="font-mono text-zinc-300 text-[11px]">
+                      +{Math.round(powerCfg.outputQty * b.bonuses.outputMultiplier)} kWh/cycle
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-zinc-400">{powerCfg.label}</span>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        apiPost(
+                          "/api/buildings",
+                          { action: "toggle_power", buildingId: b.id },
+                          b.powerState?.active === false ? `${b.name} activated!` : `${b.name} paused.`
+                        )
+                      }
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 cursor-pointer shrink-0 ${
+                        b.powerState?.active === false
+                          ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                          : "bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200"
+                      }`}
+                    >
+                      {b.powerState?.active === false ? <><Play className="w-3 h-3" /> Resume</> : <><Pause className="w-3 h-3" /> Pause</>}
+                    </button>
+                  </div>
+                </div>
+              ) : b.building_type === "tech_store" || b.building_type === "supermarket" ? (
                 <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs">
                   <span className="text-zinc-400">
                     {retailCount > 0 ? `${retailCount} active product line(s)` : "Shelves empty"}
                   </span>
-                  <span className="text-emerald-400 font-medium">Manage in Tech Store tab</span>
+                  <span className="text-emerald-400 font-medium">Manage in Storefront tab</span>
                 </div>
               ) : job ? (
                 <div className="pt-3 border-t border-zinc-800/80 space-y-2.5">
@@ -279,9 +327,12 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                 return (
                   <div key={bt} className="p-4 rounded-lg border border-zinc-800 bg-[#0b0b0d] flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-medium text-sm text-zinc-100">{def.name}</span>
-                        <span className="text-[10px] font-mono text-zinc-400">{def.tier}</span>
+                      <div className="flex items-center gap-2.5 mb-2">
+                        <FacilityVisual type={bt} size="sm" />
+                        <div className="min-w-0">
+                          <div className="font-medium text-sm text-zinc-100 truncate">{def.name}</div>
+                          <div className="text-[10px] font-mono text-zinc-400">{def.tier}</div>
+                        </div>
                       </div>
                       <p className="text-xs text-zinc-400 mb-2">{def.description}</p>
                       <div className="mb-3 space-y-0.5 text-[11px] font-mono">

@@ -75,13 +75,36 @@ export async function POST(req: Request) {
         }
 
         db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(finalBuildCost, userId);
-        db.prepare(
-          "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, ?, ?, 1, ?, '{}')"
-        ).run(userId, buildingType, `${def.name} #${countSame + 1}`, slotIndex);
+        const ins = db
+          .prepare(
+            "INSERT INTO buildings (user_id, building_type, name, level, slot_index, upgrades_json) VALUES (?, ?, ?, 1, ?, '{}')"
+          )
+          .run(userId, buildingType, `${def.name} #${countSame + 1}`, slotIndex);
+        if (buildingType === "power_plant" || buildingType === "gas_oil_plant" || buildingType === "solar_array") {
+          db.prepare(
+            "INSERT OR IGNORE INTO power_plant_state (building_id, last_tick, active, status_msg) VALUES (?, ?, 1, 'Active · Generating')"
+          ).run(Number(ins.lastInsertRowid), gameNow);
+        }
         addTransaction(db, userId, "build", -finalBuildCost, `Constructed: ${def.name} #${countSame + 1}`, gameNow);
       });
       tx();
       return NextResponse.json({ ok: true });
+    }
+
+    if (action === "toggle_power") {
+      const buildingId = Number(body.buildingId);
+      const b = db
+        .prepare("SELECT id, building_type FROM buildings WHERE id = ? AND user_id = ?")
+        .get(buildingId, userId) as { id: number; building_type: BuildingType } | undefined;
+      if (!b) return NextResponse.json({ error: "Building not found." }, { status: 404 });
+      const ps = db.prepare("SELECT active FROM power_plant_state WHERE building_id = ?").get(buildingId) as
+        | { active: number }
+        | undefined;
+      const nextActive = ps?.active === 1 ? 0 : 1;
+      db.prepare(
+        "INSERT OR REPLACE INTO power_plant_state (building_id, last_tick, active, status_msg) VALUES (?, ?, ?, ?)"
+      ).run(buildingId, gameNow, nextActive, nextActive === 1 ? "Active · Generating" : "Paused");
+      return NextResponse.json({ ok: true, active: nextActive === 1 });
     }
 
     if (action === "upgrade_level") {

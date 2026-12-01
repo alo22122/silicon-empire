@@ -73,6 +73,67 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (action === "claim_milestone") {
+      const { MILESTONES } = await import("@/lib/catalog");
+      const { addTransaction, computeUserNetWorth } = await import("@/lib/game-engine");
+      const milestoneId = String(body.milestoneId || "");
+      const def = MILESTONES.find((m) => m.id === milestoneId);
+      if (!def) return NextResponse.json({ error: "Unknown milestone." }, { status: 400 });
+
+      const already = db
+        .prepare("SELECT 1 FROM user_milestones WHERE user_id = ? AND milestone_id = ?")
+        .get(userId, milestoneId);
+      if (already) return NextResponse.json({ error: "Milestone already claimed." }, { status: 400 });
+
+      const nw = computeUserNetWorth(db, userId).netWorth;
+      const bCount = (db.prepare("SELECT COUNT(*) as c FROM buildings WHERE user_id = ?").get(userId) as { c: number }).c;
+      const powerCount = (
+        db
+          .prepare(
+            "SELECT COUNT(*) as c FROM buildings WHERE user_id = ? AND building_type IN ('power_plant', 'gas_oil_plant', 'solar_array')"
+          )
+          .get(userId) as { c: number }
+      ).c;
+      const techCount = (
+        db
+          .prepare("SELECT COUNT(*) as c FROM research_progress WHERE user_id = ? AND unlocked_quality >= 1")
+          .get(userId) as { c: number }
+      ).c;
+      const tradeCount = (
+        db
+          .prepare(
+            "SELECT COUNT(*) as c FROM transactions WHERE user_id = ? AND (type LIKE 'market_%' OR type = 'npc_buy' OR type = 'contract')"
+          )
+          .get(userId) as { c: number }
+      ).c;
+      const retailCount = (
+        db.prepare("SELECT COUNT(*) as c FROM retail_stock WHERE user_id = ?").get(userId) as { c: number }
+      ).c;
+      const inSyn = Boolean(db.prepare("SELECT 1 FROM syndicate_members WHERE user_id = ?").get(userId));
+
+      let met = false;
+      if (milestoneId === "m1_spark") met = powerCount >= 1;
+      else if (milestoneId === "m2_industrialist") met = bCount >= 3 && nw >= 150000;
+      else if (milestoneId === "m3_supply") met = techCount >= 6 && tradeCount >= 1;
+      else if (milestoneId === "m4_retail") met = retailCount >= 1;
+      else if (milestoneId === "m5_conglomerate") met = bCount >= 5 && nw >= 1000000;
+      else if (milestoneId === "m6_oligarch") met = bCount >= 8 && nw >= 5000000 && inSyn;
+
+      if (!met) return NextResponse.json({ error: "Milestone requirements not met yet." }, { status: 400 });
+
+      const tx = db.transaction(() => {
+        db.prepare("INSERT INTO user_milestones (user_id, milestone_id, claimed_at) VALUES (?, ?, ?)").run(
+          userId,
+          milestoneId,
+          now
+        );
+        db.prepare("UPDATE users SET cash = cash + ? WHERE id = ?").run(def.rewardCash, userId);
+        addTransaction(db, userId, "milestone", def.rewardCash, `Milestone Bonus: ${def.title}`, now);
+      });
+      tx();
+      return NextResponse.json({ ok: true, rewardCash: def.rewardCash });
+    }
+
     return NextResponse.json({ error: "Unknown action." }, { status: 400 });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 400 });

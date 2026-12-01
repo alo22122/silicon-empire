@@ -41,6 +41,11 @@ export interface BuildingDto {
     retailPriceTolMultiplier: number;
     retailQualityMarginBonus: number;
   };
+  powerState?: {
+    active: boolean;
+    statusMsg: string;
+    lastTick: number;
+  } | null;
 }
 
 export interface ProductionJobDto {
@@ -203,4 +208,11 @@ export interface FullGameState {
     member_count: number;
   }>;
   mySyndicateId: number | null;
+  claimedMilestones: string[];
+  netWorthBreakdown: {
+    cash: number;
+    buildingsValue: number;
+    inventoryValue: number;
+    netWorth: number;
+  };
 }

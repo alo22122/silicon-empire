@@ -2,6 +2,7 @@ import type { DbClient } from "./db";
 import {
   BUILDING_DEFS,
   DAILY_EVENTS,
+  POWER_PLANT_CONFIG,
   QUALITY_PRICE_MULTIPLIER,
   type BuildingType,
   type DailyEventDef,
@@ -464,4 +465,139 @@ export function runBotTick(db: DbClient): string[] {
   }
 
   return logs;
+}
+
+export function recalculatePowerPlants(db: DbClient, userId: number) {
+  const { gameNow, activeEvent } = getGameState(db);
+  const powerItem = db.prepare("SELECT id FROM items WHERE slug = 'power'").get() as { id: number } | undefined;
+  if (!powerItem) return;
+
+  const plants = db
+    .prepare(
+      "SELECT * FROM buildings WHERE user_id = ? AND building_type IN ('power_plant', 'gas_oil_plant', 'solar_array')"
+    )
+    .all(userId) as BuildingRow[];
+
+  for (const b of plants) {
+    const cfg = POWER_PLANT_CONFIG[b.building_type];
+    if (!cfg) continue;
+
+    let stateRow = db
+      .prepare("SELECT * FROM power_plant_state WHERE building_id = ?")
+      .get(b.id) as { building_id: number; last_tick: number; active: number; status_msg: string } | undefined;
+
+    if (!stateRow) {
+      db.prepare(
+        "INSERT INTO power_plant_state (building_id, last_tick, active, status_msg) VALUES (?, ?, 1, 'Active · Generating')"
+      ).run(b.id, gameNow);
+      stateRow = { building_id: b.id, last_tick: gameNow, active: 1, status_msg: "Active · Generating" };
+    }
+
+    if (stateRow.active === 0) {
+      db.prepare("UPDATE power_plant_state SET last_tick = ?, status_msg = 'Paused' WHERE building_id = ?").run(
+        gameNow,
+        b.id
+      );
+      continue;
+    }
+
+    const bonuses = computeBuildingBonuses(db, userId, b, activeEvent);
+    const effectiveCycleSec = Math.max(20, Math.round(cfg.cycleSec / bonuses.totalSpeedMultiplier));
+    const elapsed = Math.max(0, gameNow - stateRow.last_tick);
+    const cycles = Math.min(120, Math.floor(elapsed / effectiveCycleSec));
+
+    if (cycles <= 0) {
+      if (cfg.fuelSlug) {
+        const fuelItem = db.prepare("SELECT id, name FROM items WHERE slug = ?").get(cfg.fuelSlug) as
+          | { id: number; name: string }
+          | undefined;
+        const fuelPerCycle = Math.max(1, Math.ceil(cfg.fuelQty * bonuses.inputEfficiencyMultiplier));
+        const inv = fuelItem
+          ? (db
+              .prepare("SELECT quantity FROM inventory WHERE user_id = ? AND item_id = ? AND quality = 1")
+              .get(userId, fuelItem.id) as { quantity: number } | undefined)
+          : undefined;
+        const msg = !inv || inv.quantity < fuelPerCycle ? `Waiting for ${fuelItem?.name || cfg.fuelSlug}` : "Active · Generating";
+        if (msg !== stateRow.status_msg) {
+          db.prepare("UPDATE power_plant_state SET status_msg = ? WHERE building_id = ?").run(msg, b.id);
+        }
+      }
+      continue;
+    }
+
+    if (cfg.fuelSlug) {
+      const fuelItem = db.prepare("SELECT id, name FROM items WHERE slug = ?").get(cfg.fuelSlug) as
+        | { id: number; name: string }
+        | undefined;
+      if (!fuelItem) continue;
+      const fuelPerCycle = Math.max(1, Math.ceil(cfg.fuelQty * bonuses.inputEfficiencyMultiplier));
+      const inv = db
+        .prepare("SELECT quantity FROM inventory WHERE user_id = ? AND item_id = ? AND quality = 1")
+        .get(userId, fuelItem.id) as { quantity: number } | undefined;
+      const availFuel = inv?.quantity || 0;
+      const possibleCycles = Math.min(cycles, Math.floor(availFuel / fuelPerCycle));
+
+      if (possibleCycles <= 0) {
+        db.prepare("UPDATE power_plant_state SET last_tick = ?, status_msg = ? WHERE building_id = ?").run(
+          gameNow,
+          `Out of ${fuelItem.name}`,
+          b.id
+        );
+        continue;
+      }
+
+      const fuelUsed = possibleCycles * fuelPerCycle;
+      const powerOut = Math.max(1, Math.round(possibleCycles * cfg.outputQty * bonuses.outputMultiplier));
+      addInventory(db, userId, fuelItem.id, 1, -fuelUsed);
+      addInventory(db, userId, powerItem.id, 1, powerOut);
+      db.prepare("UPDATE power_plant_state SET last_tick = ?, status_msg = 'Active · Generating' WHERE building_id = ?").run(
+        stateRow.last_tick + possibleCycles * effectiveCycleSec,
+        b.id
+      );
+    } else {
+      // Zero-fuel renewable (Solar & Battery Park)
+      const powerOut = Math.max(1, Math.round(cycles * cfg.outputQty * bonuses.outputMultiplier));
+      addInventory(db, userId, powerItem.id, 1, powerOut);
+      db.prepare("UPDATE power_plant_state SET last_tick = ?, status_msg = 'Active · Clean Solar' WHERE building_id = ?").run(
+        stateRow.last_tick + cycles * effectiveCycleSec,
+        b.id
+      );
+    }
+  }
+}
+
+export function computeUserNetWorth(db: DbClient, userId: number): {
+  cash: number;
+  buildingsValue: number;
+  inventoryValue: number;
+  netWorth: number;
+} {
+  const user = db.prepare("SELECT cash FROM users WHERE id = ?").get(userId) as { cash: number } | undefined;
+  const cash = user?.cash || 0;
+  const bRows = db.prepare("SELECT building_type, level FROM buildings WHERE user_id = ?").all(userId) as Array<{
+    building_type: BuildingType;
+    level: number;
+  }>;
+  let buildingsValue = 0;
+  for (const b of bRows) {
+    const def = BUILDING_DEFS[b.building_type];
+    buildingsValue += (def?.buildCost || 10000) * b.level;
+  }
+  const invRows = db
+    .prepare(
+      `SELECT inv.quantity, inv.quality, i.base_npc_price
+       FROM inventory inv JOIN items i ON inv.item_id = i.id
+       WHERE inv.user_id = ? AND inv.quantity > 0`
+    )
+    .all(userId) as Array<{ quantity: number; quality: number; base_npc_price: number }>;
+  let inventoryValue = 0;
+  for (const r of invRows) {
+    inventoryValue += r.quantity * r.base_npc_price * (QUALITY_PRICE_MULTIPLIER[r.quality] || 1);
+  }
+  return {
+    cash,
+    buildingsValue: Math.round(buildingsValue),
+    inventoryValue: Math.round(inventoryValue),
+    netWorth: Math.round(cash + buildingsValue + inventoryValue),
+  };
 }

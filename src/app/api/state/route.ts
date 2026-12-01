@@ -3,8 +3,10 @@ import { getDb } from "@/lib/db";
 import { getSessionUserId } from "@/lib/auth";
 import {
   computeBuildingBonuses,
+  computeUserNetWorth,
   ensureActiveNpcContracts,
   getGameState,
+  recalculatePowerPlants,
   recalculateRetailStores,
   type BuildingRow,
 } from "@/lib/game-engine";
@@ -30,8 +32,9 @@ export async function GET() {
       return NextResponse.json({ authenticated: false });
     }
 
-    // Lazy-evaluate retail store sales based on elapsed virtual time
+    // Lazy-evaluate retail store sales and always-active power plants
     recalculateRetailStores(db, userId);
+    recalculatePowerPlants(db, userId);
 
     let gameState = getGameState(db);
 
@@ -76,11 +79,20 @@ export async function GET() {
       .prepare("SELECT * FROM buildings WHERE user_id = ? ORDER BY slot_index ASC")
       .all(userId) as BuildingRow[];
 
-    const buildings = rawBuildings.map((b) => ({
-      ...b,
-      upgrades: JSON.parse(b.upgrades_json || "{}"),
-      bonuses: computeBuildingBonuses(db, userId, b, gameState.activeEvent),
-    }));
+    const powerStateRows = db
+      .prepare("SELECT building_id, last_tick, active, status_msg FROM power_plant_state")
+      .all() as Array<{ building_id: number; last_tick: number; active: number; status_msg: string }>;
+    const powerStateMap = new Map(powerStateRows.map((p) => [p.building_id, p]));
+
+    const buildings = rawBuildings.map((b) => {
+      const ps = powerStateMap.get(b.id);
+      return {
+        ...b,
+        upgrades: JSON.parse(b.upgrades_json || "{}"),
+        bonuses: computeBuildingBonuses(db, userId, b, gameState.activeEvent),
+        powerState: ps ? { active: ps.active === 1, statusMsg: ps.status_msg, lastTick: ps.last_tick } : null,
+      };
+    });
 
     const productionJobs = db
       .prepare(
@@ -197,6 +209,14 @@ export async function GET() {
       .prepare("SELECT syndicate_id FROM syndicate_members WHERE user_id = ?")
       .get(userId) as { syndicate_id: number } | undefined;
 
+    const claimedMilestones = (
+      db.prepare("SELECT milestone_id FROM user_milestones WHERE user_id = ?").all(userId) as Array<{
+        milestone_id: string;
+      }>
+    ).map((r) => r.milestone_id);
+
+    const netWorthBreakdown = computeUserNetWorth(db, userId);
+
     return NextResponse.json({
       authenticated: true,
       user,
@@ -217,6 +237,8 @@ export async function GET() {
       chatMessages,
       syndicates,
       mySyndicateId: mySynRow?.syndicate_id || null,
+      claimedMilestones,
+      netWorthBreakdown,
     });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });

@@ -3,6 +3,8 @@ export type SectorType = "energy_metals" | "food_agri" | "tech" | "retail";
 
 export type BuildingType =
   | "power_plant"
+  | "gas_oil_plant"
+  | "solar_array"
   | "mine"
   | "oil_rig"
   | "metal_foundry"
@@ -45,16 +47,43 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
   // --- ENERGY & HEAVY METALS ---
   power_plant: {
     type: "power_plant",
-    name: "Power Plant",
+    name: "Coal Power Plant",
     sector: "energy_metals",
-    tier: "Tier 1 · Energy",
+    tier: "Tier 1 · Always-Active Power",
     buildCost: 12000,
     buildMaterials: [{ itemSlug: "copper_ore", qty: 10 }, { itemSlug: "quartz_sand", qty: 10 }],
-    description: "Generates industrial electricity for all factories and farms.",
+    description: "Always-active power plant. Automatically burns Coal & Carbon to generate Electricity continuously.",
     upgrades: [
       { id: "turbine_boost", name: "High-Pressure Turbines", description: "+15% speed per level", maxLevel: 3, baseCost: 8000, effectType: "speed", effectPerLevel: 0.15 },
       { id: "grid_storage", name: "Grid Buffer Storage", description: "+12% output per level", maxLevel: 3, baseCost: 10000, effectType: "output", effectPerLevel: 0.12 },
-      { id: "smart_dispatch", name: "AI Load Balancing", description: "+10% efficiency per level", maxLevel: 3, baseCost: 9000, effectType: "efficiency", effectPerLevel: 0.10 },
+      { id: "smart_dispatch", name: "AI Load Balancing", description: "-10% fuel usage per level", maxLevel: 3, baseCost: 9000, effectType: "efficiency", effectPerLevel: 0.10 },
+    ],
+  },
+  gas_oil_plant: {
+    type: "gas_oil_plant",
+    name: "Oil Turbine Plant",
+    sector: "energy_metals",
+    tier: "Tier 2 · Always-Active Power",
+    buildCost: 22000,
+    buildMaterials: [{ itemSlug: "steel_plates", qty: 10 }, { itemSlug: "copper_wire", qty: 10 }],
+    description: "High-capacity turbine station. Continuously burns Crude Oil to generate heavy industrial Electricity.",
+    upgrades: [
+      { id: "ccgt", name: "Combined-Cycle Turbine", description: "+15% speed per level", maxLevel: 3, baseCost: 13000, effectType: "speed", effectPerLevel: 0.15 },
+      { id: "hv_transformer", name: "HV Step-Up Grid", description: "+15% output per level", maxLevel: 3, baseCost: 14500, effectType: "output", effectPerLevel: 0.15 },
+      { id: "lean_burn", name: "Lean-Burn Injection", description: "-10% oil usage per level", maxLevel: 3, baseCost: 12000, effectType: "efficiency", effectPerLevel: 0.10 },
+    ],
+  },
+  solar_array: {
+    type: "solar_array",
+    name: "Solar & Battery Park",
+    sector: "energy_metals",
+    tier: "Tier 3 · Clean Passive Power",
+    buildCost: 36000,
+    buildMaterials: [{ itemSlug: "pure_silicon", qty: 12 }, { itemSlug: "aluminum_sheets", qty: 10 }],
+    description: "Zero-fuel renewable power park. Generates clean Electricity 24/7 with zero ongoing fuel costs.",
+    upgrades: [
+      { id: "sun_tracker", name: "Dual-Axis Sun Trackers", description: "+15% output per level", maxLevel: 3, baseCost: 18000, effectType: "output", effectPerLevel: 0.15 },
+      { id: "mppt_inverter", name: "MPPT Smart Inverters", description: "+15% speed per level", maxLevel: 3, baseCost: 16000, effectType: "speed", effectPerLevel: 0.15 },
     ],
   },
   mine: {
@@ -516,3 +545,83 @@ export const SLOT_EXPANSION_COSTS: Record<number, number> = {
   11: 200000,
   12: 280000,
 };
+
+export const POWER_PLANT_CONFIG: Record<
+  string,
+  { fuelSlug: string | null; fuelQty: number; outputQty: number; cycleSec: number; label: string }
+> = {
+  power_plant: {
+    fuelSlug: "coal",
+    fuelQty: 2,
+    outputQty: 30,
+    cycleSec: 60,
+    label: "Burns 2× Coal & Carbon / min → +30 kWh",
+  },
+  gas_oil_plant: {
+    fuelSlug: "crude_oil",
+    fuelQty: 2,
+    outputQty: 50,
+    cycleSec: 60,
+    label: "Burns 2× Crude Oil / min → +50 kWh",
+  },
+  solar_array: {
+    fuelSlug: null,
+    fuelQty: 0,
+    outputQty: 28,
+    cycleSec: 60,
+    label: "Zero fuel (Clean Solar) → +28 kWh",
+  },
+};
+
+export interface MilestoneDef {
+  id: string;
+  title: string;
+  rankTitle: string;
+  description: string;
+  rewardCash: number;
+}
+
+export const MILESTONES: MilestoneDef[] = [
+  {
+    id: "m1_spark",
+    title: "First Spark",
+    rankTitle: "Grid Operator",
+    description: "Construct any Power Plant and generate Electricity.",
+    rewardCash: 10000,
+  },
+  {
+    id: "m2_industrialist",
+    title: "Industrialist",
+    rankTitle: "Industrialist",
+    description: "Own 3+ facilities and reach $150,000 Net Worth.",
+    rewardCash: 25000,
+  },
+  {
+    id: "m3_supply",
+    title: "Supply Chain Master",
+    rankTitle: "Trade Baron",
+    description: "Unlock 6+ technologies and execute a B2B Exchange or Contract trade.",
+    rewardCash: 45000,
+  },
+  {
+    id: "m4_retail",
+    title: "Retail Tycoon",
+    rankTitle: "Retail Tycoon",
+    description: "Operate a Supermarket or Electronics Megastore with stocked goods.",
+    rewardCash: 75000,
+  },
+  {
+    id: "m5_conglomerate",
+    title: "Global Conglomerate",
+    rankTitle: "Conglomerate",
+    description: "Reach $1,000,000 Net Worth and 5+ facilities.",
+    rewardCash: 150000,
+  },
+  {
+    id: "m6_oligarch",
+    title: "Global Oligarch (Endgame)",
+    rankTitle: "Global Oligarch",
+    description: "Reach $5,000,000 Net Worth, 8+ facilities, and join or found a Trade Syndicate.",
+    rewardCash: 500000,
+  },
+];

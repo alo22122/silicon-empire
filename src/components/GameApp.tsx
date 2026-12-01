@@ -122,9 +122,31 @@ export function GameApp() {
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-sm text-zinc-100">{state.user.company_name}</span>
                 <span className="text-[11px] font-mono text-zinc-400">@{state.user.username}</span>
+                <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-amber-500/15 text-amber-300">
+                  {state.claimedMilestones?.includes("m6_oligarch")
+                    ? "Global Oligarch"
+                    : state.claimedMilestones?.includes("m5_conglomerate")
+                    ? "Conglomerate"
+                    : state.claimedMilestones?.includes("m4_retail")
+                    ? "Retail Tycoon"
+                    : state.claimedMilestones?.includes("m3_supply")
+                    ? "Trade Baron"
+                    : state.claimedMilestones?.includes("m2_industrialist")
+                    ? "Industrialist"
+                    : state.claimedMilestones?.includes("m1_spark")
+                    ? "Grid Operator"
+                    : "Startup Founder"}
+                </span>
               </div>
-              <div className="text-base font-mono font-semibold text-emerald-400 tabular-nums">
-                ${state.user.cash.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <div className="flex items-center gap-3">
+                <span className="text-base font-mono font-semibold text-emerald-400 tabular-nums">
+                  ${state.user.cash.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                {state.netWorthBreakdown && (
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    NW: ${state.netWorthBreakdown.netWorth.toLocaleString("en-US")}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -169,7 +191,7 @@ export function GameApp() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
-        {tab === "lobby" && <LobbyTab state={state} liveNow={liveNow} onNavigate={setTab} />}
+        {tab === "lobby" && <LobbyTab state={state} liveNow={liveNow} onNavigate={setTab} onRefresh={fetchState} notify={notify} />}
         {tab === "campus" && <CampusTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "research" && <ResearchTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "inventory" && <InventoryTab state={state} />}

@@ -222,5 +222,21 @@ function initSchema(db: DbClient) {
       FOREIGN KEY (user_id) REFERENCES users(id),
       FOREIGN KEY (syndicate_id) REFERENCES syndicates(id)
     );
+
+    CREATE TABLE IF NOT EXISTS power_plant_state (
+      building_id INTEGER PRIMARY KEY,
+      last_tick INTEGER NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1,
+      status_msg TEXT NOT NULL DEFAULT 'Active · Generating',
+      FOREIGN KEY (building_id) REFERENCES buildings(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS user_milestones (
+      user_id INTEGER NOT NULL,
+      milestone_id TEXT NOT NULL,
+      claimed_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, milestone_id),
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
   `);
 }
