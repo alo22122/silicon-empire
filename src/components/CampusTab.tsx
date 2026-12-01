@@ -61,7 +61,6 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
   }
 
   function isTechUnlocked(item: ItemDto): boolean {
-    if (item.category === "raw") return true;
     const prog = state.researchProgress.find((r) => r.item_id === item.id);
     return Boolean(prog && prog.unlocked_quality >= 1);
   }

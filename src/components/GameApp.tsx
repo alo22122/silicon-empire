@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FullGameState } from "@/types/game";
 import { AuthScreen } from "./AuthScreen";
+import { SpecializationScreen } from "./SpecializationScreen";
 import { LobbyTab } from "./LobbyTab";
 import { CampusTab } from "./CampusTab";
 import { RetailTab, ResearchTab } from "./RetailAndResearchTab";
 import { MarketTab, ContractsTab } from "./MarketAndContractsTab";
 import { InventoryTab, FinanceAndBotsTab } from "./InventoryAndBotsTab";
+import { CommunityTab } from "./CommunityTab";
 import {
   Cpu,
   LayoutDashboard,
@@ -18,11 +20,12 @@ import {
   FileCheck2,
   FlaskConical,
   Bot,
+  Users,
   LogOut,
   TrendingUp,
 } from "lucide-react";
 
-type TabId = "lobby" | "campus" | "research" | "inventory" | "retail" | "market" | "contracts" | "finance";
+type TabId = "lobby" | "campus" | "research" | "inventory" | "retail" | "market" | "contracts" | "finance" | "community";
 
 export function GameApp() {
   const [state, setState] = useState<FullGameState | null>(null);
@@ -88,6 +91,10 @@ export function GameApp() {
     return <AuthScreen onSuccess={fetchState} />;
   }
 
+  if (state.user.specialization === "pending") {
+    return <SpecializationScreen state={state} onComplete={fetchState} notify={notify} />;
+  }
+
   const readyJobsCount = state.productionJobs.filter((j) => j.end_time <= liveNow).length;
   const ev = state.gameState.activeEvent;
 
@@ -96,10 +103,11 @@ export function GameApp() {
     { id: "campus", label: "Campus", icon: <Factory className="w-4 h-4" />, badge: readyJobsCount || undefined },
     { id: "research", label: "Research Tree", icon: <FlaskConical className="w-4 h-4" /> },
     { id: "inventory", label: "Warehouse", icon: <Package className="w-4 h-4" /> },
-    { id: "retail", label: "Tech Store", icon: <Store className="w-4 h-4" /> },
+    { id: "retail", label: "Storefront", icon: <Store className="w-4 h-4" /> },
     { id: "market", label: "B2B Exchange", icon: <ArrowLeftRight className="w-4 h-4" /> },
     { id: "contracts", label: "NPC Contracts", icon: <FileCheck2 className="w-4 h-4" /> },
     { id: "finance", label: "Finance & Market", icon: <Bot className="w-4 h-4" /> },
+    { id: "community", label: "Community", icon: <Users className="w-4 h-4" /> },
   ];
 
   return (
@@ -169,6 +177,7 @@ export function GameApp() {
         {tab === "market" && <MarketTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "contracts" && <ContractsTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "finance" && <FinanceAndBotsTab state={state} />}
+        {tab === "community" && <CommunityTab state={state} onRefresh={fetchState} notify={notify} />}
       </main>
 
       {toast && (

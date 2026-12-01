@@ -19,8 +19,8 @@ export async function POST(req: Request) {
       const item = db.prepare("SELECT id, slug, name, category FROM items WHERE id = ?").get(itemId) as
         | { id: number; slug: string; name: string; category: string }
         | undefined;
-      if (!item || item.category === "raw") {
-        return NextResponse.json({ error: "Item is already unlocked or invalid." }, { status: 400 });
+      if (!item) {
+        return NextResponse.json({ error: "Item not found." }, { status: 400 });
       }
 
       const activeJob = db.prepare("SELECT id FROM research_jobs WHERE user_id = ?").get(userId);

@@ -3,7 +3,7 @@
 import type { FullGameState } from "@/types/game";
 import { Factory, FlaskConical, ArrowLeftRight, Store, FileCheck2, Package, CheckCircle2, ArrowRight } from "lucide-react";
 
-type TabId = "lobby" | "campus" | "research" | "inventory" | "retail" | "market" | "contracts" | "finance";
+type TabId = "lobby" | "campus" | "research" | "inventory" | "retail" | "market" | "contracts" | "finance" | "community";
 
 interface LobbyTabProps {
   state: FullGameState;

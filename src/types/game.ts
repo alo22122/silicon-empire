@@ -176,4 +176,31 @@ export interface FullGameState {
   researchJobs: ResearchJobDto[];
   transactions: TransactionDto[];
   bots: BotDto[];
+  leaderboard: Array<{
+    id: number;
+    company_name: string;
+    cash: number;
+    is_bot: number;
+    specialization: string;
+    building_count: number;
+    inv_value: number;
+    syndicate_tag: string | null;
+  }>;
+  chatMessages: Array<{
+    id: number;
+    channel: string;
+    message: string;
+    created_at: number;
+    company_name: string;
+    is_bot: number;
+    syndicate_tag: string | null;
+  }>;
+  syndicates: Array<{
+    id: number;
+    name: string;
+    tag: string;
+    description: string;
+    member_count: number;
+  }>;
+  mySyndicateId: number | null;
 }

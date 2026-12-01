@@ -156,6 +156,47 @@ export async function GET() {
       .prepare("SELECT id, company_name, cash, bot_specialty FROM users WHERE is_bot = 1")
       .all();
 
+    const leaderboard = db
+      .prepare(
+        `SELECT u.id, u.company_name, u.cash, u.is_bot, COALESCE(u.bot_specialty, 'tech') as specialization,
+                (SELECT COUNT(*) FROM buildings b WHERE b.user_id = u.id) as building_count,
+                COALESCE((SELECT SUM(inv.quantity * it.base_npc_price) FROM inventory inv JOIN items it ON inv.item_id = it.id WHERE inv.user_id = u.id), 0) as inv_value,
+                s.tag as syndicate_tag
+         FROM users u
+         LEFT JOIN syndicate_members sm ON sm.user_id = u.id
+         LEFT JOIN syndicates s ON s.id = sm.syndicate_id
+         ORDER BY (u.cash + inv_value) DESC
+         LIMIT 25`
+      )
+      .all();
+
+    const chatMessages = db
+      .prepare(
+        `SELECT cm.id, cm.channel, cm.message, cm.created_at, u.company_name, u.is_bot, s.tag as syndicate_tag
+         FROM chat_messages cm
+         JOIN users u ON cm.user_id = u.id
+         LEFT JOIN syndicate_members sm ON sm.user_id = u.id
+         LEFT JOIN syndicates s ON s.id = sm.syndicate_id
+         ORDER BY cm.id DESC
+         LIMIT 40`
+      )
+      .all()
+      .reverse();
+
+    const syndicates = db
+      .prepare(
+        `SELECT s.id, s.name, s.tag, s.description, COUNT(sm.user_id) as member_count
+         FROM syndicates s
+         LEFT JOIN syndicate_members sm ON sm.syndicate_id = s.id
+         GROUP BY s.id
+         ORDER BY member_count DESC, s.id DESC`
+      )
+      .all();
+
+    const mySynRow = db
+      .prepare("SELECT syndicate_id FROM syndicate_members WHERE user_id = ?")
+      .get(userId) as { syndicate_id: number } | undefined;
+
     return NextResponse.json({
       authenticated: true,
       user,
@@ -172,6 +213,10 @@ export async function GET() {
       researchJobs,
       transactions,
       bots,
+      leaderboard,
+      chatMessages,
+      syndicates,
+      mySyndicateId: mySynRow?.syndicate_id || null,
     });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });

@@ -36,11 +36,11 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "This item cannot be produced in this facility." }, { status: 400 });
       }
 
-      // Check tech tree & quality unlock
+      // Check tech tree & quality unlock (even Tier 1 requires specialization or research unlock!)
       const resRow = db
         .prepare("SELECT unlocked_quality FROM research_progress WHERE user_id = ? AND item_id = ?")
         .get(userId, itemId) as { unlocked_quality: number } | undefined;
-      if (item.category !== "raw" && (!resRow || resRow.unlocked_quality < 1)) {
+      if (!resRow || resRow.unlocked_quality < 1) {
         return NextResponse.json(
           { error: `Unlock ${item.name} in the Research Tree first!` },
           { status: 400 }

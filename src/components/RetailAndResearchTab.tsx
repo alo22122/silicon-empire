@@ -245,8 +245,7 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
   const activeJob = state.researchJobs[0];
 
   const isItemUnlocked = useCallback(
-    (slug: string, cat: ItemCategory): boolean => {
-      if (cat === "raw") return true;
+    (slug: string): boolean => {
       const it = state.items.find((x) => x.slug === slug);
       if (!it) return false;
       const prog = state.researchProgress.find((r) => r.item_id === it.id);
@@ -257,9 +256,9 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
 
   const activeBranch = TECH_BRANCHES.find((b) => b.id === activeBranchId) || null;
 
-  // Radial coordinates for nodes around center (400, 310)
-  const CX = 400;
-  const CY = 310;
+  // Radial coordinates for nodes around center (430, 330)
+  const CX = 430;
+  const CY = 330;
 
   return (
     <div className="space-y-6">
@@ -333,7 +332,7 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
               const branchItems = branch.itemSlugs
                 .map((s) => state.items.find((x) => x.slug === s))
                 .filter((x): x is NonNullable<typeof x> => Boolean(x));
-              const unlockedCount = branchItems.filter((it) => isItemUnlocked(it.slug, it.category)).length;
+              const unlockedCount = branchItems.filter((it) => isItemUnlocked(it.slug)).length;
 
               return (
                 <button
@@ -366,33 +365,54 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
                 .map((s) => state.items.find((x) => x.slug === s))
                 .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
-              const innerItems = branchItems.filter((it) => {
-                const meta = TECH_TREE_META[it.slug];
-                return !meta?.reqSlug || !activeBranch.itemSlugs.includes(meta.reqSlug);
-              });
-              const outerItems = branchItems.filter((it) => !innerItems.includes(it));
+              const depthMap: Record<string, number> = {};
+              const getDepth = (slug: string, seen = new Set<string>()): number => {
+                if (depthMap[slug] !== undefined) return depthMap[slug];
+                if (seen.has(slug)) return 0;
+                seen.add(slug);
+                const meta = TECH_TREE_META[slug];
+                if (!meta?.reqSlug || !activeBranch.itemSlugs.includes(meta.reqSlug)) {
+                  depthMap[slug] = 0;
+                  return 0;
+                }
+                const d = 1 + getDepth(meta.reqSlug, seen);
+                depthMap[slug] = d;
+                return d;
+              };
+              branchItems.forEach((it) => getDepth(it.slug));
 
+              const maxDepth = Math.max(0, ...branchItems.map((it) => depthMap[it.slug] || 0));
+              const angleMap: Record<string, number> = {};
               const pos: Record<string, { x: number; y: number }> = {};
-              innerItems.forEach((it, idx) => {
-                const angle = (2 * Math.PI * idx) / Math.max(1, innerItems.length) - Math.PI / 2;
-                const r = outerItems.length > 0 ? 150 : 210;
-                pos[it.slug] = { x: CX + r * Math.cos(angle), y: CY + r * Math.sin(angle) };
-              });
-              outerItems.forEach((it, idx) => {
-                const angle = (2 * Math.PI * idx) / Math.max(1, outerItems.length) - Math.PI / 2 + 0.25;
-                const r = 255;
-                pos[it.slug] = { x: CX + r * Math.cos(angle), y: CY + r * Math.sin(angle) };
-              });
+
+              for (let d = 0; d <= maxDepth; d++) {
+                const ringItems = branchItems
+                  .filter((it) => (depthMap[it.slug] || 0) === d)
+                  .sort((a, b) => {
+                    const pa = TECH_TREE_META[a.slug]?.reqSlug;
+                    const pb = TECH_TREE_META[b.slug]?.reqSlug;
+                    const aa = pa && angleMap[pa] !== undefined ? angleMap[pa] : 0;
+                    const ab = pb && angleMap[pb] !== undefined ? angleMap[pb] : 0;
+                    return aa - ab;
+                  });
+                const r = maxDepth === 0 ? 190 : 125 + (d / maxDepth) * 165;
+                const phase = d * 0.22 - Math.PI / 2;
+                ringItems.forEach((it, idx) => {
+                  const angle = (2 * Math.PI * idx) / Math.max(1, ringItems.length) + phase;
+                  angleMap[it.slug] = angle;
+                  pos[it.slug] = { x: CX + r * Math.cos(angle), y: CY + r * Math.sin(angle) };
+                });
+              }
 
               return (
-                <div className="relative mx-auto" style={{ width: 800, height: 620 }}>
+                <div className="relative mx-auto" style={{ width: 860, height: 660 }}>
                   <svg className="absolute inset-0 w-full h-full pointer-events-none">
                     {branchItems.map((it) => {
                       const p = pos[it.slug];
                       const meta = TECH_TREE_META[it.slug];
                       const reqInBranch = meta?.reqSlug && pos[meta.reqSlug] ? pos[meta.reqSlug] : null;
                       const from = reqInBranch || { x: CX, y: CY };
-                      const unlocked = isItemUnlocked(it.slug, it.category);
+                      const unlocked = isItemUnlocked(it.slug);
                       return (
                         <line
                           key={it.slug}
@@ -411,7 +431,7 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
 
                   {/* Center Hub Circle */}
                   <div
-                    style={{ left: CX - 64, top: CY - 64, width: 128, height: 128 }}
+                    style={{ left: CX - 60, top: CY - 60, width: 120, height: 120 }}
                     className="absolute rounded-full border-2 border-zinc-200 bg-[#0b0b0d] flex flex-col items-center justify-center text-center p-3 shadow-2xl z-10"
                   >
                     <span className="text-[10px] font-mono text-zinc-400 uppercase">Branch</span>
@@ -421,7 +441,7 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
                   {/* Radial Tech Nodes */}
                   {branchItems.map((it) => {
                     const p = pos[it.slug];
-                    const unlocked = isItemUnlocked(it.slug, it.category);
+                    const unlocked = isItemUnlocked(it.slug);
                     const unlockedQ =
                       state.researchProgress.find((r) => r.item_id === it.id)?.unlocked_quality || 1;
                     const isSel = selectedSlug === it.slug;
@@ -430,8 +450,8 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
                       <button
                         key={it.slug}
                         onClick={() => setSelectedSlug(it.slug)}
-                        style={{ left: p.x - 56, top: p.y - 28, width: 112, height: 56 }}
-                        className={`absolute rounded-xl border px-2 py-1.5 flex flex-col items-center justify-center text-center transition cursor-pointer z-10 ${
+                        style={{ left: p.x - 54, top: p.y - 26, width: 108, height: 52 }}
+                        className={`absolute rounded-xl border px-2 py-1 flex flex-col items-center justify-center text-center transition cursor-pointer z-10 ${
                           isSel
                             ? "bg-zinc-100 border-white text-zinc-950 font-semibold shadow-lg"
                             : unlocked
@@ -441,7 +461,7 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
                       >
                         <span className="text-[11px] leading-tight line-clamp-2">{it.name}</span>
                         <span className={`text-[9px] font-mono mt-0.5 ${isSel ? "text-zinc-700" : unlocked ? "text-emerald-400" : "text-zinc-500"}`}>
-                          {unlocked ? `Q${unlockedQ}/5` : "Locked"}
+                          {unlocked ? `Q${unlockedQ}/5` : `T${(depthMap[it.slug] || 0) + 1} · Locked`}
                         </span>
                       </button>
                     );
@@ -456,10 +476,10 @@ export function ResearchTab({ state, liveNow, onRefresh, notify }: Props) {
             {(() => {
               const item = state.items.find((x) => x.slug === selectedSlug) || state.items.find((x) => x.slug === activeBranch.itemSlugs[0]);
               if (!item) return null;
-              const unlocked = isItemUnlocked(item.slug, item.category);
+              const unlocked = isItemUnlocked(item.slug);
               const meta = TECH_TREE_META[item.slug];
               const reqItem = meta?.reqSlug ? state.items.find((x) => x.slug === meta.reqSlug) : null;
-              const reqMet = !reqItem || isItemUnlocked(reqItem.slug, reqItem.category);
+              const reqMet = !reqItem || isItemUnlocked(reqItem.slug);
               const unlockedQ = state.researchProgress.find((r) => r.item_id === item.id)?.unlocked_quality || 1;
               const nextQ = unlockedQ + 1;
               const qCfg = RESEARCH_COSTS[nextQ];

@@ -194,5 +194,33 @@ function initSchema(db: DbClient) {
       created_at INTEGER NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id)
     );
+
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      channel TEXT DEFAULT 'global',
+      message TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS syndicates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT UNIQUE NOT NULL,
+      tag TEXT NOT NULL,
+      founder_id INTEGER NOT NULL,
+      description TEXT DEFAULT '',
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (founder_id) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS syndicate_members (
+      user_id INTEGER PRIMARY KEY,
+      syndicate_id INTEGER NOT NULL,
+      role TEXT DEFAULT 'member',
+      joined_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (syndicate_id) REFERENCES syndicates(id)
+    );
   `);
 }

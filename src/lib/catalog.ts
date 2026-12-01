@@ -269,33 +269,57 @@ export interface TechNodeMeta {
 }
 
 export const TECH_TREE_META: Record<string, TechNodeMeta> = {
+  // Tier 1 (Base Extraction — only a few unlocked by Specialization, rest can be researched!)
+  power: { reqSlug: null, unlockCost: 2500, unlockDurationSec: 45, sector: "energy_metals" },
+  iron_ore: { reqSlug: null, unlockCost: 3000, unlockDurationSec: 60, sector: "energy_metals" },
+  copper_ore: { reqSlug: null, unlockCost: 3500, unlockDurationSec: 60, sector: "energy_metals" },
+  coal: { reqSlug: null, unlockCost: 3000, unlockDurationSec: 60, sector: "energy_metals" },
+  quartz_sand: { reqSlug: null, unlockCost: 3000, unlockDurationSec: 60, sector: "tech" },
+  lithium: { reqSlug: null, unlockCost: 5000, unlockDurationSec: 90, sector: "tech" },
+  rare_earths: { reqSlug: null, unlockCost: 6500, unlockDurationSec: 120, sector: "tech" },
+  crude_oil: { reqSlug: null, unlockCost: 4000, unlockDurationSec: 75, sector: "tech" },
+  wheat: { reqSlug: null, unlockCost: 2500, unlockDurationSec: 45, sector: "food_agri" },
+  oranges: { reqSlug: null, unlockCost: 2500, unlockDurationSec: 45, sector: "food_agri" },
+  raw_milk: { reqSlug: null, unlockCost: 3000, unlockDurationSec: 60, sector: "food_agri" },
+  cocoa_sugar: { reqSlug: null, unlockCost: 4000, unlockDurationSec: 75, sector: "food_agri" },
+  coffee_beans: { reqSlug: null, unlockCost: 4500, unlockDurationSec: 90, sector: "food_agri" },
+
   // Tier 2
   steel_plates: { reqSlug: "iron_ore", unlockCost: 5500, unlockDurationSec: 120, sector: "energy_metals" },
   aluminum_sheets: { reqSlug: "iron_ore", unlockCost: 6500, unlockDurationSec: 150, sector: "energy_metals" },
+  carbon_fiber: { reqSlug: "coal", unlockCost: 9000, unlockDurationSec: 180, sector: "energy_metals" },
   pure_silicon: { reqSlug: "quartz_sand", unlockCost: 6000, unlockDurationSec: 120, sector: "tech" },
   copper_wire: { reqSlug: "copper_ore", unlockCost: 5000, unlockDurationSec: 120, sector: "tech" },
   plastics: { reqSlug: "crude_oil", unlockCost: 6000, unlockDurationSec: 120, sector: "tech" },
   lithium_cells: { reqSlug: "plastics", unlockCost: 8500, unlockDurationSec: 180, sector: "tech" },
-  orange_juice: { reqSlug: "oranges", unlockCost: 4500, unlockDurationSec: 90, sector: "food_agri" },
+  flour: { reqSlug: "wheat", unlockCost: 4000, unlockDurationSec: 90, sector: "food_agri" },
   pasteurized_milk: { reqSlug: "raw_milk", unlockCost: 4500, unlockDurationSec: 90, sector: "food_agri" },
-  artisan_bread: { reqSlug: "wheat", unlockCost: 5000, unlockDurationSec: 100, sector: "food_agri" },
+  orange_juice: { reqSlug: "oranges", unlockCost: 4500, unlockDurationSec: 90, sector: "food_agri" },
+  roasted_coffee: { reqSlug: "coffee_beans", unlockCost: 5500, unlockDurationSec: 110, sector: "food_agri" },
 
   // Tier 3
   industrial_motors: { reqSlug: "steel_plates", unlockCost: 14000, unlockDurationSec: 280, sector: "energy_metals" },
+  precision_robotics: { reqSlug: "industrial_motors", unlockCost: 22000, unlockDurationSec: 360, sector: "energy_metals" },
   microchip: { reqSlug: "pure_silicon", unlockCost: 15000, unlockDurationSec: 300, sector: "tech" },
+  gpu_chip: { reqSlug: "microchip", unlockCost: 26000, unlockDurationSec: 420, sector: "tech" },
   display: { reqSlug: "pure_silicon", unlockCost: 14000, unlockDurationSec: 300, sector: "tech" },
   battery: { reqSlug: "lithium_cells", unlockCost: 14000, unlockDurationSec: 300, sector: "tech" },
   mainboard: { reqSlug: "microchip", unlockCost: 22000, unlockDurationSec: 420, sector: "tech" },
   casing: { reqSlug: "aluminum_sheets", unlockCost: 11000, unlockDurationSec: 240, sector: "tech" },
+  artisan_bread: { reqSlug: "flour", unlockCost: 7500, unlockDurationSec: 160, sector: "food_agri" },
   gourmet_chocolate: { reqSlug: "pasteurized_milk", unlockCost: 10000, unlockDurationSec: 220, sector: "food_agri" },
+  aged_cheese: { reqSlug: "pasteurized_milk", unlockCost: 11000, unlockDurationSec: 240, sector: "food_agri" },
+  espresso_cans: { reqSlug: "roasted_coffee", unlockCost: 9500, unlockDurationSec: 200, sector: "food_agri" },
 
   // Tier 4
   organic_meal_kit: { reqSlug: "artisan_bread", unlockCost: 18000, unlockDurationSec: 360, sector: "food_agri" },
+  luxury_hamper: { reqSlug: "gourmet_chocolate", unlockCost: 24000, unlockDurationSec: 420, sector: "food_agri" },
   budget_phone: { reqSlug: "microchip", unlockCost: 30000, unlockDurationSec: 600, sector: "tech" },
   flagship_phone: { reqSlug: "mainboard", unlockCost: 45000, unlockDurationSec: 780, sector: "tech" },
-  gaming_laptop: { reqSlug: "mainboard", unlockCost: 50000, unlockDurationSec: 840, sector: "tech" },
-  ai_server: { reqSlug: "mainboard", unlockCost: 65000, unlockDurationSec: 900, sector: "tech" },
+  gaming_laptop: { reqSlug: "gpu_chip", unlockCost: 50000, unlockDurationSec: 840, sector: "tech" },
+  ai_server: { reqSlug: "gpu_chip", unlockCost: 65000, unlockDurationSec: 900, sector: "tech" },
   ev_ecu: { reqSlug: "industrial_motors", unlockCost: 42000, unlockDurationSec: 720, sector: "tech" },
+  auto_drone: { reqSlug: "precision_robotics", unlockCost: 58000, unlockDurationSec: 880, sector: "tech" },
 };
 
 export type SpecializationId = "agri_food" | "energy_metals" | "tech" | "retail";
@@ -306,7 +330,7 @@ export interface SpecializationDef {
   tagline: string;
   bonusText: string;
   startingCash: number;
-  unlockedSlugs: string[];
+  unlockedSlugs: string[]; // ONLY Tier 1 base techs!
   starterMaterials: Array<{ slug: string; qty: number }>;
 }
 
@@ -315,9 +339,9 @@ export const SPECIALIZATIONS: Record<SpecializationId, SpecializationDef> = {
     id: "agri_food",
     name: "Agri-Business & Food",
     tagline: "Farms, dairies, juice bottleries & supermarkets",
-    bonusText: "+20% Farming & Food speed, -15% Agri facility build cost",
+    bonusText: "+20% Farming & Food speed, -15% Agri build cost",
     startingCash: 90000,
-    unlockedSlugs: ["orange_juice", "pasteurized_milk", "artisan_bread"],
+    unlockedSlugs: ["power", "wheat", "oranges", "raw_milk"],
     starterMaterials: [
       { slug: "power", qty: 150 },
       { slug: "iron_ore", qty: 25 },
@@ -328,10 +352,10 @@ export const SPECIALIZATIONS: Record<SpecializationId, SpecializationDef> = {
   energy_metals: {
     id: "energy_metals",
     name: "Heavy Industry & Metals",
-    tagline: "Power plants, mines, steel foundries & motors",
+    tagline: "Power plants, mines, steel foundries & robotics",
     bonusText: "+20% Mining & Metallurgy speed, +10% Foundry output",
     startingCash: 90000,
-    unlockedSlugs: ["steel_plates", "aluminum_sheets"],
+    unlockedSlugs: ["power", "iron_ore", "copper_ore", "coal"],
     starterMaterials: [
       { slug: "power", qty: 180 },
       { slug: "iron_ore", qty: 40 },
@@ -342,10 +366,10 @@ export const SPECIALIZATIONS: Record<SpecializationId, SpecializationDef> = {
   tech: {
     id: "tech",
     name: "Semiconductors & Tech",
-    tagline: "Silicon wafers, chip fabs, displays & AI servers",
-    bonusText: "+20% Chip Fab & Tech speed, -15% Tech facility build cost",
+    tagline: "Silicon wafers, chip fabs, GPUs & AI servers",
+    bonusText: "+20% Chip Fab & Tech speed, -15% Tech build cost",
     startingCash: 95000,
-    unlockedSlugs: ["pure_silicon", "copper_wire", "plastics"],
+    unlockedSlugs: ["power", "quartz_sand", "crude_oil", "copper_ore"],
     starterMaterials: [
       { slug: "power", qty: 180 },
       { slug: "copper_ore", qty: 25 },
@@ -357,9 +381,9 @@ export const SPECIALIZATIONS: Record<SpecializationId, SpecializationDef> = {
     id: "retail",
     name: "Retail & Trade Syndicate",
     tagline: "High-volume B2C Supermarkets & Electronics Megastores",
-    bonusText: "+20% faster Retail Store sales, $115,000 starting capital",
+    bonusText: "+20% faster Retail Store sales, $115,000 start",
     startingCash: 115000,
-    unlockedSlugs: ["orange_juice", "steel_plates"],
+    unlockedSlugs: ["power", "wheat", "iron_ore", "oranges"],
     starterMaterials: [
       { slug: "power", qty: 150 },
       { slug: "iron_ore", qty: 20 },
@@ -381,25 +405,30 @@ export const TECH_BRANCHES: TechBranchDef[] = [
     id: "minerals",
     name: "Minerals & Energy",
     subtitle: "Raw extraction & industrial power",
-    itemSlugs: ["power", "iron_ore", "copper_ore", "quartz_sand", "lithium", "rare_earths", "crude_oil"],
+    itemSlugs: ["power", "iron_ore", "copper_ore", "coal", "quartz_sand", "lithium", "rare_earths", "crude_oil"],
   },
   {
     id: "farming",
     name: "Farming & Food",
-    subtitle: "Agriculture, beverages & gourmet food",
-    itemSlugs: ["wheat", "oranges", "cocoa_sugar", "raw_milk", "orange_juice", "pasteurized_milk", "artisan_bread", "gourmet_chocolate", "organic_meal_kit"],
+    subtitle: "4-Tier Agriculture, Beverages & Gourmet",
+    itemSlugs: [
+      "wheat", "oranges", "raw_milk", "cocoa_sugar", "coffee_beans",
+      "flour", "pasteurized_milk", "orange_juice", "roasted_coffee",
+      "artisan_bread", "gourmet_chocolate", "aged_cheese", "espresso_cans",
+      "organic_meal_kit", "luxury_hamper",
+    ],
   },
   {
     id: "production",
     name: "Production & Refining",
-    subtitle: "Smelting, chemicals & industrial motors",
-    itemSlugs: ["steel_plates", "aluminum_sheets", "industrial_motors", "pure_silicon", "copper_wire", "plastics", "lithium_cells"],
+    subtitle: "Smelting, chemicals, carbon & robotics",
+    itemSlugs: ["steel_plates", "aluminum_sheets", "carbon_fiber", "pure_silicon", "copper_wire", "plastics", "lithium_cells", "industrial_motors", "precision_robotics"],
   },
   {
     id: "tech",
     name: "Semiconductors & Tech",
-    subtitle: "Chips, displays, smartphones & AI servers",
-    itemSlugs: ["microchip", "display", "battery", "mainboard", "casing", "budget_phone", "flagship_phone", "gaming_laptop", "ai_server", "ev_ecu"],
+    subtitle: "Chips, GPUs, phones, AI & drones",
+    itemSlugs: ["microchip", "gpu_chip", "display", "battery", "mainboard", "casing", "budget_phone", "flagship_phone", "gaming_laptop", "ai_server", "ev_ecu", "auto_drone"],
   },
 ];
 
