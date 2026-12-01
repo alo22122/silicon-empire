@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getSessionUserId } from "@/lib/auth";
+import { STOCK_LIST } from "@/lib/catalog";
 import {
   computeBuildingBonuses,
   computeUserNetWorth,
   ensureActiveNpcContracts,
   getGameState,
+  getStockPrice,
   recalculatePowerPlants,
   recalculateRetailStores,
+  runEconomicTick,
   type BuildingRow,
 } from "@/lib/game-engine";
 
@@ -217,6 +220,30 @@ export async function GET() {
 
     const netWorthBreakdown = computeUserNetWorth(db, userId);
 
+    const tickInfo = runEconomicTick(db, userId);
+
+    const loans = db.prepare("SELECT id, principal, interest_rate, created_at FROM user_loans WHERE user_id = ?").all(userId);
+    const executives = db.prepare("SELECT role, level, hired_at FROM user_executives WHERE user_id = ?").all(userId);
+    const holdingsRows = db
+      .prepare("SELECT ticker, shares, avg_price FROM stock_holdings WHERE user_id = ?")
+      .all(userId) as Array<{ ticker: string; shares: number; avg_price: number }>;
+    const holdingsMap = new Map(holdingsRows.map((h) => [h.ticker, h]));
+    const stocks = STOCK_LIST.map((s) => {
+      const h = holdingsMap.get(s.ticker);
+      return {
+        ticker: s.ticker,
+        name: s.name,
+        sector: s.sector,
+        currentPrice: getStockPrice(s.ticker, tickInfo.tickCount),
+        dividendPerTick: s.dividendPerTick,
+        sharesOwned: h?.shares || 0,
+        avgPrice: h?.avg_price || 0,
+      };
+    });
+    const autoRestockRow = db
+      .prepare("SELECT enabled FROM auto_routes WHERE user_id = ? AND route_type = 'auto_restock'")
+      .get(userId) as { enabled: number } | undefined;
+
     return NextResponse.json({
       authenticated: true,
       user: { ...user, is_admin: user.username === "admin" },
@@ -239,6 +266,11 @@ export async function GET() {
       mySyndicateId: mySynRow?.syndicate_id || null,
       claimedMilestones,
       netWorthBreakdown,
+      tickInfo,
+      loans,
+      executives,
+      stocks,
+      autoRestockEnabled: autoRestockRow?.enabled === 1,
     });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });

@@ -238,5 +238,40 @@ function initSchema(db: DbClient) {
       PRIMARY KEY (user_id, milestone_id),
       FOREIGN KEY (user_id) REFERENCES users(id)
     );
+
+    CREATE TABLE IF NOT EXISTS user_loans (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      principal REAL NOT NULL,
+      interest_rate REAL NOT NULL,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS user_executives (
+      user_id INTEGER NOT NULL,
+      role TEXT NOT NULL,
+      level INTEGER NOT NULL DEFAULT 1,
+      hired_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, role),
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS stock_holdings (
+      user_id INTEGER NOT NULL,
+      ticker TEXT NOT NULL,
+      shares INTEGER NOT NULL,
+      avg_price REAL NOT NULL,
+      PRIMARY KEY (user_id, ticker),
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS auto_routes (
+      user_id INTEGER NOT NULL,
+      route_type TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      PRIMARY KEY (user_id, route_type),
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
   `);
 }

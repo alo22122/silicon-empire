@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FullGameState } from "@/types/game";
-import { MILESTONES } from "@/lib/catalog";
+import { MILESTONES, SPECIALIZATIONS } from "@/lib/catalog";
 import { Factory, FlaskConical, ArrowLeftRight, Store, FileCheck2, Package, CheckCircle2, ArrowRight, Trophy } from "lucide-react";
 
 type TabId = "lobby" | "campus" | "research" | "inventory" | "retail" | "market" | "contracts" | "finance" | "community";
@@ -75,14 +75,98 @@ export function LobbyTab({ state, liveNow, onNavigate, onRefresh, notify }: Lobb
     }
   }
 
+  async function chooseSpecialization(specId: string, name: string) {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/specialization", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ specialization: specId }),
+      });
+      const data = await res.json();
+      if (!res.ok) notify(data.error || "Failed to unlock specialization.", true);
+      else {
+        notify(`Specialization "${name}" activated! +$15,000 bonus & Tier 1 techs unlocked!`);
+        onRefresh();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const hasStore = state.buildings.some((b) => b.building_type === "supermarket" || b.building_type === "tech_store");
+  const hasStockedStore = state.retailStock.length > 0;
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-zinc-100">Executive HQ — {state.user.company_name}</h1>
         <p className="text-xs text-zinc-400">
-          Corporate command lobby. Manage your supply chain, hit corporate milestones, and ascend to Global Oligarch.
+          Corporate command lobby. Start as a Store Owner, unlock your Specialization, and ascend to Global Oligarch.
         </p>
       </div>
+
+      {/* Store-Owner First Goal -> Unlock Specialization */}
+      {state.user.specialization === "store_owner" && (
+        <div className="rounded-xl border border-amber-400/50 bg-[#141417] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-amber-300">
+                Phase 1 · Store Owner Origin — Get Your Store Running!
+              </h2>
+              <p className="text-xs text-zinc-300 mt-0.5">
+                Build a Supermarket or Electronics Megastore (Cash-Only), buy wholesale goods on the B2B Exchange, and stock your shelves to unlock your Corporate Specialization (+$15,000 bonus).
+              </p>
+            </div>
+            <div className="flex gap-2">
+              {!hasStore && (
+                <button
+                  onClick={() => onNavigate("campus")}
+                  className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs cursor-pointer"
+                >
+                  1. Build Store
+                </button>
+              )}
+              {hasStore && !hasStockedStore && (
+                <button
+                  onClick={() => onNavigate("market")}
+                  className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs cursor-pointer"
+                >
+                  2. Buy Stock & Open Storefront
+                </button>
+              )}
+            </div>
+          </div>
+
+          {hasStockedStore ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-zinc-800">
+              {Object.values(SPECIALIZATIONS).map((sp) => (
+                <div key={sp.id} className="p-3.5 rounded-lg bg-[#0b0b0d] border border-zinc-700 flex flex-col justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-zinc-100">{sp.name}</div>
+                    <div className="text-[11px] text-emerald-400 mt-0.5">{sp.tagline}</div>
+                    <div className="text-[10px] text-zinc-400 mt-1">
+                      Unlocks: {sp.unlockedSlugs.join(", ")}
+                    </div>
+                  </div>
+                  <button
+                    disabled={busy}
+                    onClick={() => chooseSpecialization(sp.id, sp.name)}
+                    className="w-full py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-[11px] cursor-pointer"
+                  >
+                    Choose {sp.name}
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-[11px] font-mono text-zinc-400">
+              Progress: {hasStore ? "✓ Store Built" : "○ Build a Store in Campus"} →{" "}
+              {hasStockedStore ? "✓ Store Stocked" : "○ Buy goods in B2B Exchange & stock in Storefront"} → ○ Unlock Specialization
+            </div>
+          )}
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

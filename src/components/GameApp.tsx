@@ -64,7 +64,11 @@ export function GameApp() {
 
   useEffect(() => {
     const id = setInterval(() => {
-      setLiveNow((prev) => prev + 1);
+      setLiveNow((prev) => {
+        const next = prev + 1;
+        if (next % 60 === 0) fetchState();
+        return next;
+      });
     }, 1000);
     const syncId = setInterval(() => {
       fetchState();
@@ -156,12 +160,20 @@ export function GameApp() {
             </div>
           </div>
 
-          <button
-            onClick={logout}
-            className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Sign Out
-          </button>
+          <div className="flex items-center gap-2.5">
+            <div className="px-3 py-1.5 rounded-lg bg-[#0b0b0d] border border-zinc-800 text-[11px] font-mono text-zinc-300 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Tick #{Math.floor(liveNow / 60)}</span>
+              <span className="text-zinc-500">·</span>
+              <span className="text-emerald-400">{60 - (liveNow % 60)}s</span>
+            </div>
+            <button
+              onClick={logout}
+              className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Sign Out
+            </button>
+          </div>
         </div>
 
         <div className="bg-[#0b0b0d] border-t border-zinc-800/80">
@@ -203,7 +215,7 @@ export function GameApp() {
         {tab === "retail" && <RetailTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "market" && <MarketTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
         {tab === "contracts" && <ContractsTab state={state} liveNow={liveNow} onRefresh={fetchState} notify={notify} />}
-        {tab === "finance" && <FinanceAndBotsTab state={state} />}
+        {tab === "finance" && <FinanceAndBotsTab state={state} onRefresh={fetchState} notify={notify} />}
         {tab === "community" && <CommunityTab state={state} onRefresh={fetchState} notify={notify} />}
         {tab === "admin" && state.user.is_admin && <AdminTab state={state} onRefresh={fetchState} notify={notify} />}
       </main>

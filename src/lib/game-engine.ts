@@ -4,9 +4,22 @@ import {
   DAILY_EVENTS,
   POWER_PLANT_CONFIG,
   QUALITY_PRICE_MULTIPLIER,
+  STOCK_LIST,
   type BuildingType,
   type DailyEventDef,
 } from "./catalog";
+
+const FOOD_SLUGS = new Set([
+  "orange_juice",
+  "pasteurized_milk",
+  "roasted_coffee",
+  "artisan_bread",
+  "aged_cheese",
+  "gourmet_chocolate",
+  "espresso_cans",
+  "organic_meal_kit",
+  "luxury_hamper",
+]);
 
 export interface GameStateSnapshot {
   gameNow: number;
@@ -178,7 +191,13 @@ export function computeBuildingBonuses(
     }
   }
 
-  const totalSpeedMultiplier = (1 + specializationSpeedBonus + levelSpeedBonus + upgradeSpeed + originSpeedBonus) * eventSpeed;
+  const execRows = db
+    .prepare("SELECT role FROM user_executives WHERE user_id = ?")
+    .all(userId) as Array<{ role: string }>;
+  const hasCoo = execRows.some((e) => e.role === "coo");
+  const hasCmo = execRows.some((e) => e.role === "cmo");
+
+  const totalSpeedMultiplier = (1 + specializationSpeedBonus + levelSpeedBonus + upgradeSpeed + originSpeedBonus + (hasCoo ? 0.15 : 0)) * eventSpeed;
   const outputMultiplier = 1 + upgradeOutput + originOutputBonus + (building.level - 1) * 0.05;
   const inputEfficiencyMultiplier = Math.max(0.55, 1 - upgradeEfficiency);
 
@@ -188,7 +207,7 @@ export function computeBuildingBonuses(
     totalSpeedMultiplier,
     outputMultiplier,
     inputEfficiencyMultiplier,
-    retailRateMultiplier: 1 + retailRate + originRetailBonus + (building.level - 1) * 0.1,
+    retailRateMultiplier: 1 + retailRate + originRetailBonus + (building.level - 1) * 0.1 + (hasCmo ? 0.2 : 0),
     retailPriceTolMultiplier: 1 + retailPriceTol,
     retailQualityMarginBonus: retailQualityMargin,
   };
@@ -600,4 +619,109 @@ export function computeUserNetWorth(db: DbClient, userId: number): {
     inventoryValue: Math.round(inventoryValue),
     netWorth: Math.round(cash + buildingsValue + inventoryValue),
   };
+}
+
+export function getStockPrice(ticker: string, tickNumber: number): number {
+  const def = STOCK_LIST.find((s) => s.ticker === ticker);
+  if (!def) return 100;
+  const seed = ticker.charCodeAt(0) + ticker.charCodeAt(1);
+  const wave = Math.sin((tickNumber + seed) * 0.35) * 0.14 + Math.cos((tickNumber + seed) * 0.17) * 0.08;
+  return Number((def.basePrice * (1 + wave)).toFixed(2));
+}
+
+export function runEconomicTick(db: DbClient, userId: number): { tickCount: number; nextTickInSec: number } {
+  const { gameNow } = getGameState(db);
+  const tickCount = Math.floor(gameNow / 60);
+  const nextTickInSec = 60 - (gameNow % 60);
+
+  const key = `last_econ_tick_${userId}`;
+  const row = db.prepare("SELECT value FROM game_state WHERE key = ?").get(key) as { value: string } | undefined;
+  const lastTick = row ? parseInt(row.value, 10) || tickCount : tickCount;
+
+  if (!row) {
+    db.prepare("INSERT OR REPLACE INTO game_state (key, value) VALUES (?, ?)").run(key, String(tickCount));
+    return { tickCount, nextTickInSec };
+  }
+
+  const elapsedTicks = Math.min(60, Math.max(0, tickCount - lastTick));
+  if (elapsedTicks <= 0) {
+    return { tickCount, nextTickInSec };
+  }
+
+  const hasCfo = Boolean(
+    db.prepare("SELECT 1 FROM user_executives WHERE user_id = ? AND role = 'cfo'").get(userId)
+  );
+
+  // 1. Loan interest per tick
+  const loans = db.prepare("SELECT * FROM user_loans WHERE user_id = ?").all(userId) as Array<{
+    id: number;
+    principal: number;
+    interest_rate: number;
+  }>;
+  let totalInterest = 0;
+  for (const ln of loans) {
+    totalInterest += ln.principal * ln.interest_rate * (hasCfo ? 0.8 : 1.0) * elapsedTicks;
+  }
+  if (totalInterest > 0.5) {
+    const rounded = Number(totalInterest.toFixed(2));
+    db.prepare("UPDATE users SET cash = MAX(0, cash - ?) WHERE id = ?").run(rounded, userId);
+    addTransaction(db, userId, "loan_interest", -rounded, `Loan Interest (${elapsedTicks} tick${elapsedTicks > 1 ? "s" : ""})`, gameNow);
+  }
+
+  // 2. Stock dividends per tick
+  const holdings = db.prepare("SELECT ticker, shares FROM stock_holdings WHERE user_id = ? AND shares > 0").all(userId) as Array<{
+    ticker: string;
+    shares: number;
+  }>;
+  let totalDiv = 0;
+  for (const h of holdings) {
+    const st = STOCK_LIST.find((s) => s.ticker === h.ticker);
+    if (st) totalDiv += h.shares * st.dividendPerTick * (hasCfo ? 1.25 : 1.0) * elapsedTicks;
+  }
+  if (totalDiv > 0.5) {
+    const rounded = Number(totalDiv.toFixed(2));
+    db.prepare("UPDATE users SET cash = cash + ? WHERE id = ?").run(rounded, userId);
+    addTransaction(db, userId, "dividend", rounded, `Stock Dividends (${elapsedTicks} tick${elapsedTicks > 1 ? "s" : ""})`, gameNow);
+  }
+
+  // 3. Auto-Restock Store Route
+  const autoRestock = db
+    .prepare("SELECT enabled FROM auto_routes WHERE user_id = ? AND route_type = 'auto_restock'")
+    .get(userId) as { enabled: number } | undefined;
+  if (autoRestock?.enabled === 1) {
+    const stores = db
+      .prepare("SELECT id, building_type FROM buildings WHERE user_id = ? AND building_type IN ('supermarket', 'tech_store')")
+      .all(userId) as Array<{ id: number; building_type: string }>;
+    if (stores.length > 0) {
+      const endInv = db
+        .prepare(
+          `SELECT inv.item_id, inv.quality, inv.quantity, i.slug, i.base_npc_price
+           FROM inventory inv JOIN items i ON inv.item_id = i.id
+           WHERE inv.user_id = ? AND inv.quantity > 0 AND i.category = 'end_product'`
+        )
+        .all(userId) as Array<{ item_id: number; quality: number; quantity: number; slug: string; base_npc_price: number }>;
+
+      for (const item of endInv) {
+        const isFood = FOOD_SLUGS.has(item.slug);
+        const targetStore = stores.find((s) => (isFood ? s.building_type === "supermarket" : s.building_type === "tech_store"));
+        if (!targetStore) continue;
+
+        addInventory(db, userId, item.item_id, item.quality, -item.quantity);
+        const ex = db
+          .prepare("SELECT id FROM retail_stock WHERE building_id = ? AND item_id = ? AND quality = ?")
+          .get(targetStore.id, item.item_id, item.quality) as { id: number } | undefined;
+        if (ex) {
+          db.prepare("UPDATE retail_stock SET quantity = quantity + ? WHERE id = ?").run(item.quantity, ex.id);
+        } else {
+          const price = Number((item.base_npc_price * (QUALITY_PRICE_MULTIPLIER[item.quality] || 1)).toFixed(2));
+          db.prepare(
+            "INSERT INTO retail_stock (building_id, user_id, item_id, quality, quantity, sell_price, last_calculated_at, pending_revenue, sold_total) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)"
+          ).run(targetStore.id, userId, item.item_id, item.quality, item.quantity, price, gameNow);
+        }
+      }
+    }
+  }
+
+  db.prepare("INSERT OR REPLACE INTO game_state (key, value) VALUES (?, ?)").run(key, String(tickCount));
+  return { tickCount, nextTickInSec };
 }

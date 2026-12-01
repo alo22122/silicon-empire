@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getSessionUserId } from "@/lib/auth";
-import { BUILDING_DEFS, SLOT_EXPANSION_COSTS, type BuildingType } from "@/lib/catalog";
-import { addInventory, addTransaction, getGameNow } from "@/lib/game-engine";
+import { BUILDING_DEFS, SLOT_EXPANSION_COSTS, TIER3_4_BUILDINGS, type BuildingType } from "@/lib/catalog";
+import { addTransaction, getGameNow } from "@/lib/game-engine";
 
 export async function POST(req: Request) {
   try {
@@ -35,6 +35,25 @@ export async function POST(req: Request) {
         .get(userId, slotIndex);
       if (occupied) return NextResponse.json({ error: "Plot already occupied." }, { status: 400 });
 
+      // Tier 3-4 factories require their prerequisite tech unlocked (still Cash-Only!)
+      const reqTechSlug = TIER3_4_BUILDINGS[buildingType];
+      if (reqTechSlug) {
+        const reqItem = db.prepare("SELECT id, name FROM items WHERE slug = ?").get(reqTechSlug) as
+          | { id: number; name: string }
+          | undefined;
+        if (reqItem) {
+          const unlocked = db
+            .prepare("SELECT unlocked_quality FROM research_progress WHERE user_id = ? AND item_id = ?")
+            .get(userId, reqItem.id) as { unlocked_quality: number } | undefined;
+          if (!unlocked || unlocked.unlocked_quality < 1) {
+            return NextResponse.json(
+              { error: `Unlock "${reqItem.name}" in the Research Tree before building ${def.name}.` },
+              { status: 400 }
+            );
+          }
+        }
+      }
+
       const hasDiscount =
         (user.bot_specialty === "agri_food" && def.sector === "food_agri") ||
         (user.bot_specialty === "tech" && def.sector === "tech");
@@ -51,29 +70,6 @@ export async function POST(req: Request) {
       ).c;
 
       const tx = db.transaction(() => {
-        for (const mat of def.buildMaterials) {
-          const itemRow = db.prepare("SELECT id, name FROM items WHERE slug = ?").get(mat.itemSlug) as
-            | { id: number; name: string }
-            | undefined;
-          if (!itemRow) continue;
-          const invRows = db
-            .prepare(
-              "SELECT quality, quantity FROM inventory WHERE user_id = ? AND item_id = ? AND quantity > 0 ORDER BY quality ASC"
-            )
-            .all(userId, itemRow.id) as Array<{ quality: number; quantity: number }>;
-          const totalAvail = invRows.reduce((s, r) => s + r.quantity, 0);
-          if (totalAvail < mat.qty) {
-            throw new Error(`Missing construction material: ${mat.qty}× ${itemRow.name} (${totalAvail} in stock).`);
-          }
-          let rem = mat.qty;
-          for (const row of invRows) {
-            if (rem <= 0) break;
-            const take = Math.min(rem, row.quantity);
-            addInventory(db, userId, itemRow.id, row.quality, -take);
-            rem -= take;
-          }
-        }
-
         db.prepare("UPDATE users SET cash = cash - ? WHERE id = ?").run(finalBuildCost, userId);
         const ins = db
           .prepare(

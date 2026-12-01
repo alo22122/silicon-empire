@@ -37,6 +37,7 @@ export interface BuildingDef {
   tier: string;
   buildCost: number;
   buildMaterials: Array<{ itemSlug: string; qty: number }>;
+  requiredTechSlug?: string;
   description: string;
   upgrades: UpgradeDef[];
 }
@@ -624,4 +625,68 @@ export const MILESTONES: MilestoneDef[] = [
     description: "Reach $5,000,000 Net Worth, 8+ facilities, and join or found a Trade Syndicate.",
     rewardCash: 500000,
   },
+];
+
+export const TIER3_4_BUILDINGS: Record<string, string> = {
+  solar_array: "pure_silicon",
+  chip_fab: "pure_silicon",
+  component_plant: "lithium_cells",
+  assembly: "microchip",
+};
+
+export interface ExecutiveDef {
+  role: "cmo" | "coo" | "cfo";
+  title: string;
+  name: string;
+  hireCost: number;
+  bonusLabel: string;
+  description: string;
+}
+
+export const EXECUTIVES: ExecutiveDef[] = [
+  {
+    role: "cmo",
+    title: "Chief Marketing Officer (CMO)",
+    name: "Elena Vance",
+    hireCost: 25000,
+    bonusLabel: "+20% Retail Sales Speed",
+    description: "Drives store foot traffic and accelerates consumer sales across all Supermarkets and Tech Stores.",
+  },
+  {
+    role: "coo",
+    title: "Chief Operating Officer (COO)",
+    name: "Marcus Thorne",
+    hireCost: 35000,
+    bonusLabel: "+15% Production Speed",
+    description: "Optimizes factory scheduling and supply lines across all manufacturing and extraction plants.",
+  },
+  {
+    role: "cfo",
+    title: "Chief Financial Officer (CFO)",
+    name: "Sophia Lin",
+    hireCost: 40000,
+    bonusLabel: "+25% Stock Dividends & -20% Loan Interest",
+    description: "Maximizes equity yields and negotiates lower corporate borrowing rates.",
+  },
+];
+
+export interface StockDef {
+  ticker: string;
+  name: string;
+  sector: string;
+  basePrice: number;
+  dividendPerTick: number;
+}
+
+export const STOCK_LIST: StockDef[] = [
+  { ticker: "NORD", name: "Nordic Mining & Metals", sector: "Energy & Metals", basePrice: 120, dividendPerTick: 0.45 },
+  { ticker: "GRNV", name: "GreenValley AgriCorp", sector: "Farming & Food", basePrice: 85, dividendPerTick: 0.32 },
+  { ticker: "APEX", name: "Apex Microelectronics", sector: "Semiconductors", basePrice: 240, dividendPerTick: 0.85 },
+  { ticker: "MTRT", name: "MetroMart & MegaTech", sector: "Global Retail", basePrice: 160, dividendPerTick: 0.58 },
+];
+
+export const LOAN_PACKAGES = [
+  { id: "small", label: "Store Expansion Loan", amount: 50000, ratePerTick: 0.005 },
+  { id: "medium", label: "Industrial Bond", amount: 150000, ratePerTick: 0.006 },
+  { id: "large", label: "Conglomerate Credit Line", amount: 400000, ratePerTick: 0.007 },
 ];

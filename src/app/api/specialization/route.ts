@@ -19,18 +19,26 @@ export async function POST(req: Request) {
       | { id: number; bot_specialty: string | null; company_name: string }
       | undefined;
     if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
-    if (user.bot_specialty && user.bot_specialty !== "pending") {
+    if (user.bot_specialty && user.bot_specialty !== "pending" && user.bot_specialty !== "store_owner") {
       return NextResponse.json({ error: "Specialization already chosen." }, { status: 400 });
+    }
+
+    if (user.bot_specialty === "store_owner") {
+      const storeStockCount = (
+        db.prepare("SELECT COUNT(*) as c FROM retail_stock WHERE user_id = ?").get(userId) as { c: number }
+      ).c;
+      if (storeStockCount < 1) {
+        return NextResponse.json(
+          { error: "Open and stock at least 1 Retail Store first before choosing a Specialization!" },
+          { status: 400 }
+        );
+      }
     }
 
     const now = getGameNow(db);
     const tx = db.transaction(() => {
-      db.prepare("UPDATE users SET bot_specialty = ?, cash = ? WHERE id = ?").run(spec.id, spec.startingCash, userId);
-
-      for (const s of spec.starterMaterials) {
-        const row = db.prepare("SELECT id FROM items WHERE slug = ?").get(s.slug) as { id: number } | undefined;
-        if (row) addInventory(db, userId, row.id, 1, s.qty);
-      }
+      const bonus = 15000;
+      db.prepare("UPDATE users SET bot_specialty = ?, cash = cash + ? WHERE id = ?").run(spec.id, bonus, userId);
 
       // Unlock ONLY the Tier 1 techs granted by the chosen specialization
       for (const slug of spec.unlockedSlugs) {
@@ -43,7 +51,7 @@ export async function POST(req: Request) {
         }
       }
 
-      addTransaction(db, userId, "specialization", 0, `Selected Specialization: ${spec.name}`, now);
+      addTransaction(db, userId, "specialization", bonus, `Specialization Grant: ${spec.name} (+$${bonus.toLocaleString("en-US")})`, now);
     });
     tx();
 

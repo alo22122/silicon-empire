@@ -6,6 +6,7 @@ import {
   POWER_PLANT_CONFIG,
   QUALITY_TIME_MULTIPLIER,
   SLOT_EXPANSION_COSTS,
+  TIER3_4_BUILDINGS,
   type BuildingType,
 } from "@/lib/catalog";
 import type { BuildingDto, FullGameState, ItemDto } from "@/types/game";
@@ -317,13 +318,12 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(Object.keys(BUILDING_DEFS) as BuildingType[]).map((bt) => {
                 const def = BUILDING_DEFS[bt];
-                const matChecks = def.buildMaterials.map((m) => {
-                  const it = state.items.find((x) => x.slug === m.itemSlug);
-                  const avail = it ? getInvQty(it.id, 1) : 0;
-                  return { name: it?.name || m.itemSlug, qty: m.qty, avail, ok: avail >= m.qty };
-                });
-                const hasAllMats = matChecks.every((m) => m.ok);
-                const canAfford = state.user.cash >= def.buildCost && hasAllMats;
+                const reqSlug = TIER3_4_BUILDINGS[bt];
+                const reqItem = reqSlug ? state.items.find((x) => x.slug === reqSlug) : null;
+                const techUnlocked =
+                  !reqItem ||
+                  state.researchProgress.some((r) => r.item_id === reqItem.id && r.unlocked_quality >= 1);
+                const canAfford = state.user.cash >= def.buildCost && techUnlocked;
                 return (
                   <div key={bt} className="p-4 rounded-lg border border-zinc-800 bg-[#0b0b0d] flex flex-col justify-between">
                     <div>
@@ -334,16 +334,15 @@ export function CampusTab({ state, liveNow, onRefresh, notify }: CampusTabProps)
                           <div className="text-[10px] font-mono text-zinc-400">{def.tier}</div>
                         </div>
                       </div>
-                      <p className="text-xs text-zinc-400 mb-2">{def.description}</p>
-                      <div className="mb-3 space-y-0.5 text-[11px] font-mono">
-                        {matChecks.map((m) => (
-                          <div key={m.name} className="flex justify-between">
-                            <span className="text-zinc-400">{m.name}:</span>
-                            <span className={m.ok ? "text-emerald-400" : "text-rose-400"}>
-                              {m.avail} / {m.qty}
-                            </span>
-                          </div>
-                        ))}
+                      <p className="text-xs text-zinc-400 mb-3">{def.description}</p>
+                      <div className="mb-3 text-[11px] font-mono">
+                        {reqItem ? (
+                          <span className={techUnlocked ? "text-emerald-400" : "text-amber-400"}>
+                            {techUnlocked ? `✓ Tech Unlocked (${reqItem.name})` : `Requires Research: ${reqItem.name}`}
+                          </span>
+                        ) : (
+                          <span className="text-emerald-400">✓ Cash-Only Construction</span>
+                        )}
                       </div>
                     </div>
                     <button

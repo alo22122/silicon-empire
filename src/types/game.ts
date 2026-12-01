@@ -216,4 +216,20 @@ export interface FullGameState {
     inventoryValue: number;
     netWorth: number;
   };
+  tickInfo: {
+    tickCount: number;
+    nextTickInSec: number;
+  };
+  loans: Array<{ id: number; principal: number; interest_rate: number; created_at: number }>;
+  executives: Array<{ role: string; level: number; hired_at: number }>;
+  stocks: Array<{
+    ticker: string;
+    name: string;
+    sector: string;
+    currentPrice: number;
+    dividendPerTick: number;
+    sharesOwned: number;
+    avgPrice: number;
+  }>;
+  autoRestockEnabled: boolean;
 }

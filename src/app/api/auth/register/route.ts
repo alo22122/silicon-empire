@@ -27,10 +27,10 @@ export async function POST(req: Request) {
     const pwHash = hashPassword(password);
 
     const tx = db.transaction(() => {
-      // Specialization is 'pending' until chosen right after login before entering HQ Lobby!
+      // Everyone starts as a Store Owner and unlocks Specialization after getting a store running!
       const res = db
         .prepare(
-          "INSERT INTO users (username, password_hash, company_name, cash, max_slots, is_bot, bot_specialty, created_at) VALUES (?, ?, ?, 90000, 6, 0, 'pending', ?)"
+          "INSERT INTO users (username, password_hash, company_name, cash, max_slots, is_bot, bot_specialty, created_at) VALUES (?, ?, ?, 90000, 6, 0, 'store_owner', ?)"
         )
         .run(username, pwHash, companyName, now);
       const userId = Number(res.lastInsertRowid);
